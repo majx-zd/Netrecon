@@ -38,6 +38,7 @@ def main() -> int:
         return 1
     text = "".join(f"{k}\t{v}\n" for k, v in sorted(vendors.items()))
     for t in TARGETS:
+        t.parent.mkdir(parents=True, exist_ok=True)
         t.write_text(text, encoding="utf-8", newline="\n")
         print(f"{len(vendors)} vendors -> {t.relative_to(ROOT)}")
     return 0
