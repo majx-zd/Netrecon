@@ -30,7 +30,6 @@ The engine exe is not in git: build it from `engine/` with `build_mingw.sh` or `
 | **Monitoring** | re-scans a site on a schedule and diffs each scan against the previous one. Flags new / vanished devices, newly-open / closed ports, new / resolved findings, and security-score changes, newest first. Configurable site, profile and interval; start / stop, "Re-scan now", or "Compare last two scans" without scanning. The left-menu Monitoring item shows a badge with the number of unseen changes. Scans run only while NetRecon is open (Windows); the compare works on any OS |
 | **Alerts** | device offline, new device and security level alerts of the site, with acknowledge / dismiss. The bell in the top bar shows the unread count of all sites. See 0.39.0 |
 | **Syslog** | receives the log messages of routers and switches (UDP 514), live list with device, severity and word filters, one log file per site and day. See 0.57.0 |
-
 | **Changes** | timeline of what changed at the site from scan to scan: new / offline / returned devices, IP changes, port link up / down, service ports, configs, security findings. Filter by device, type and date. See 0.55.0 |
 | **Schedule** | scans sites at set times, saves a report, emails it, and lists every past run. See 0.41.0 |
 | **Tools** | **Port traffic**: live In / Out per port, totals, packets, errors and a bandwidth chart. **Bandwidth history**: records chosen devices in the background and shows a day, week or month per port (see 0.49.0). **Ping & traceroute** with live results. See 0.34.0 |
