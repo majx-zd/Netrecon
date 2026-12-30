@@ -1,0 +1,151 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NetReconDesk.ViewModels"
+        xmlns:c="using:NetReconDesk.Controls"
+        xmlns:v="using:NetReconDesk.Views"
+        x:Class="NetReconDesk.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding WindowTitle}" Icon="/Assets/netrecon.ico"
+        Width="1440" Height="900" MinWidth="1100" MinHeight="680"
+        WindowStartupLocation="CenterScreen">
+  <Panel x:Name="Root">
+  <Grid ColumnDefinitions="220,*">
+    <!-- left rail -->
+    <Border Grid.Column="0" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,1,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,18,12,18" Spacing="10">
+          <Image Source="/Assets/logo.png" Width="34" Height="34" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="NetRecon" FontWeight="Bold" FontSize="19" />
+            <TextBlock Text="NETWORK DISCOVERY" FontSize="9" LetterSpacing="1.5" Foreground="{DynamicResource Accent}" />
+          </StackPanel>
+        </StackPanel>
+        <Border DockPanel.Dock="Bottom" Margin="14" Padding="10" CornerRadius="8" Background="{DynamicResource PanelAlt}">
+          <TextBlock Text="Only scan networks you are authorised to assess." TextWrapping="Wrap" Classes="muted small" />
+        </Border>
+        <ListBox Classes="nav" ItemsSource="{Binding Nav}" SelectedItem="{Binding SelectedNav}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:NavItem">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <c:LineIcon Grid.Column="0" Data="{Binding Icon}" Width="18" Height="18" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" FontSize="13.5" Margin="12,0,0,0" />
+                <Border Grid.Column="2" IsVisible="{Binding HasBadge}" Background="{DynamicResource Accent}"
+                        CornerRadius="9" MinWidth="18" Height="18" Padding="5,0" VerticalAlignment="Center" Margin="6,0,0,0">
+                  <TextBlock Text="{Binding BadgeText}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource OnAccent}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <!-- content -->
+    <DockPanel Grid.Column="1">
+      <Border DockPanel.Dock="Top" Padding="24,14" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Command="{Binding OpenAlertsCommand}" Background="Transparent" Padding="0" Width="42" Height="38"
+                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" VerticalAlignment="Center" Margin="14,0,0,0"
+                  ToolTip.Tip="{Binding AlertTip}" AutomationProperties.Name="Alerts" AutomationProperties.HelpText="{Binding AlertTip}">
+            <Panel>
+              <c:LineIcon Data="{StaticResource IconBell}" Width="21" Height="21" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <Border IsVisible="{Binding HasUnreadAlerts}" Background="{Binding AlertBrush}" CornerRadius="8" MinWidth="16" Height="16" Padding="4,0"
+                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0">
+                <TextBlock Text="{Binding UnreadAlertsText}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+            </Panel>
+          </Button>
+          <Button DockPanel.Dock="Right" Classes="ghost" Padding="8" Margin="14,0,0,0" VerticalAlignment="Center"
+                  Command="{Binding ToggleThemeCommand}" ToolTip.Tip="{Binding ThemeTip}" AutomationProperties.Name="{Binding ThemeTip}">
+            <Panel>
+              <c:LineIcon Data="{StaticResource IconSun}" Width="17" Height="17" IsVisible="{Binding !IsLight}" />
+              <c:LineIcon Data="{StaticResource IconMoon}" Width="17" Height="17" IsVisible="{Binding IsLight}" />
+            </Panel>
+          </Button>
+          <TextBox DockPanel.Dock="Right" x:Name="SearchBox" Text="{Binding Search.Query}" Watermark="Search everything" Width="270" Margin="14,0,0,0" VerticalAlignment="Center"
+                   AutomationProperties.Name="Search devices, ports, configs, alerts and settings" ToolTip.Tip="Finds devices, ports, configs, alerts, settings, pages and sites">
+            <TextBox.InnerLeftContent>
+              <c:LineIcon Data="{StaticResource IconSearch}" Width="14" Height="14" Margin="10,0,0,0" Foreground="{DynamicResource Muted}" />
+            </TextBox.InnerLeftContent>
+            <TextBox.InnerRightContent>
+              <Border Classes="chip" CornerRadius="5" Padding="6,1" Margin="0,0,7,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock Text="Ctrl+K" Classes="muted" FontSize="10.5" />
+              </Border>
+            </TextBox.InnerRightContent>
+          </TextBox>
+          <!-- the open site, at the same place on every page -->
+          <v:SiteSwitcher x:Name="SiteBar" DockPanel.Dock="Left" Margin="0,0,18,0" VerticalAlignment="Center" />
+          <StackPanel DockPanel.Dock="Left">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Text="{Binding SelectedNav.Title}" Classes="h1" />
+              <Border Classes="chip" VerticalAlignment="Center" IsVisible="{Binding ScanTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding ScanTitle}" FontSize="12" Foreground="{DynamicResource Accent}" />
+              </Border>
+            </StackPanel>
+            <TextBlock Text="{Binding ScanSubtitle}" Classes="muted small" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+          <TextBlock Text="{Binding StatusText}" ToolTip.Tip="{Binding StatusText}" Classes="muted" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="14,0,0,0" MaxWidth="520" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+      </Border>
+      <!-- whole page scrolls up/down when the window is shorter than MinPageHeight; otherwise the page fills the window -->
+      <ScrollViewer x:Name="PageScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ContentControl x:Name="PageHost" Content="{Binding SelectedNav.Page}" Margin="18,12,18,12" />
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
+
+  <!-- search results, over the page; MainWindow.axaml.cs puts it under the search box -->
+  <Border x:Name="SearchPanel" IsVisible="{Binding Search.IsOpen}" Width="620" HorizontalAlignment="Left" VerticalAlignment="Top" CornerRadius="10" ClipToBounds="False"
+          Background="{DynamicResource Panel}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" BoxShadow="0 10 34 0 #70000000">
+    <DockPanel>
+      <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,1,0,0" Padding="14,7">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Right" Text="↑ ↓ choose  ·  Enter open  ·  Esc close" Classes="muted small" />
+          <TextBlock Text="{Binding Search.Note}" Classes="muted small" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+      </Border>
+      <TextBlock DockPanel.Dock="Top" Text="{Binding Search.EmptyText}" IsVisible="{Binding Search.EmptyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                 Classes="muted" TextWrapping="Wrap" TextAlignment="Center" Margin="24,28" />
+      <ListBox x:Name="SearchList" Classes="plain" Focusable="False" ItemsSource="{Binding Search.Rows}" SelectedItem="{Binding Search.Selected}" Margin="6"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.Styles>
+          <Style Selector="ListBoxItem">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Padding" Value="0" />
+          </Style>
+          <Style Selector="ListBoxItem:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+          </Style>
+        </ListBox.Styles>
+        <ListBox.DataTemplates>
+          <DataTemplate x:DataType="vm:SearchHeaderRow">
+            <DockPanel Margin="8,9,10,3">
+              <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Classes="muted small" />
+              <TextBlock Text="{Binding Title}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" />
+            </DockPanel>
+          </DataTemplate>
+          <DataTemplate x:DataType="vm:SearchMoreRow">
+            <TextBlock Text="{Binding Text}" Foreground="{DynamicResource Accent}" FontSize="12.5" Margin="37,5,10,5" Cursor="Hand" />
+          </DataTemplate>
+          <DataTemplate x:DataType="vm:SearchHitRow">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,5,10,5" Background="Transparent" Cursor="Hand">
+              <c:LineIcon Data="{Binding Icon}" Width="17" Height="17" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Brush}" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <c:HitText Source="{Binding Title}" Words="{Binding Words}" FontSize="13.5" TextTrimming="CharacterEllipsis" />
+                <c:HitText Source="{Binding LineText}" Words="{Binding Words}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" TextTrimming="CharacterEllipsis" Margin="0,1,0,1"
+                           IsVisible="{Binding LineText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <c:HitText Source="{Binding Detail}" Words="{Binding Words}" Foreground="{DynamicResource Muted}" FontSize="11.5" TextTrimming="CharacterEllipsis"
+                           IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+              <Border Grid.Column="2" Classes="chip" Margin="10,0,0,0" VerticalAlignment="Center" IsVisible="{Binding Site, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="Opens this site">
+                <TextBlock Text="{Binding Site}" FontSize="11" MaxWidth="140" TextTrimming="CharacterEllipsis" />
+              </Border>
+            </Grid>
+          </DataTemplate>
+        </ListBox.DataTemplates>
+      </ListBox>
+    </DockPanel>
+  </Border>
+  </Panel>
+</Window>

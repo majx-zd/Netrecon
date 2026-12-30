@@ -1,0 +1,165 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:m="using:NetReconDesk.Models"
+             xmlns:c="using:NetReconDesk.Controls"
+             xmlns:local="using:NetReconDesk.Views"
+             x:Class="NetReconDesk.Views.OverviewView"
+             x:DataType="vm:OverviewViewModel">
+  <Panel>
+    <local:NoScanHint IsVisible="{Binding !HasScan}" />
+    <ScrollViewer IsVisible="{Binding HasScan}">
+      <StackPanel>
+        <!-- KPI row -->
+        <Grid ColumnDefinitions="*,*,*,*,*,1.25*">
+          <c:TilePanel Grid.Column="0" Title="Devices" Icon="{StaticResource IconDevices}" c:Click.Command="{Binding GoDevicesCommand}">
+            <StackPanel>
+              <TextBlock Text="{Binding Devices}" Classes="big" />
+              <Button Classes="link" Content="Show all →" Command="{Binding GoDevicesCommand}" FontSize="12" />
+            </StackPanel>
+          </c:TilePanel>
+          <c:TilePanel Grid.Column="1" Title="Subnets" Icon="{StaticResource IconNetwork}" c:Click.Command="{Binding GoSubnetsCommand}">
+            <StackPanel>
+              <TextBlock Text="{Binding SubnetsCount}" Classes="big" Foreground="{DynamicResource ChartBlue}" />
+              <TextBlock Text="{Binding L2Text}" Classes="muted small" />
+            </StackPanel>
+          </c:TilePanel>
+          <c:TilePanel Grid.Column="2" Title="Open ports" Icon="{StaticResource IconPort}" c:Click.Command="{Binding GoDevicesCommand}">
+            <StackPanel>
+              <TextBlock Text="{Binding OpenPorts}" Classes="big" Foreground="{DynamicResource ChartPurple}" />
+              <TextBlock Text="services found" Classes="muted small" />
+            </StackPanel>
+          </c:TilePanel>
+          <c:TilePanel Grid.Column="3" Title="Findings" Icon="{StaticResource IconAlert}" c:Click.Command="{Binding GoSecurityCommand}">
+            <StackPanel>
+              <TextBlock Text="{Binding FindingsCount}" Classes="big" Foreground="{DynamicResource ChartYellow}" />
+              <TextBlock Text="{Binding SeverityLine}" Classes="muted small" TextWrapping="Wrap" />
+            </StackPanel>
+          </c:TilePanel>
+          <c:TilePanel Grid.Column="4" Title="Scan time" Icon="{StaticResource IconClock}" c:Click.Command="{Binding GoScanCommand}">
+            <StackPanel>
+              <TextBlock Text="{Binding Duration}" Classes="big" Foreground="{DynamicResource ChartGreen}" />
+              <TextBlock Text="{Binding Scan.Profile, FallbackValue=''}" Classes="muted small" />
+            </StackPanel>
+          </c:TilePanel>
+          <c:TilePanel Grid.Column="5" Title="Security" Icon="{StaticResource IconSecurity}" c:Click.Command="{Binding GoSecurityCommand}">
+            <Grid ColumnDefinitions="100,*">
+              <c:ScoreGauge Value="{Binding Score}" Grade="{Binding Grade}" Width="96" Height="96" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10" Margin="10,0,0,0">
+                <Button Classes="link" Content="Details →" Command="{Binding GoSecurityCommand}" />
+                <Button Classes="link" Content="HTML report ↗" Command="{Binding OpenReportCommand}" />
+              </StackPanel>
+            </Grid>
+          </c:TilePanel>
+        </Grid>
+
+        <Grid ColumnDefinitions="*,*,1.2*">
+          <c:TilePanel Grid.Column="0" Title="Device types" c:Click.Command="{Binding GoDevicesCommand}">
+            <ItemsControl ItemsSource="{Binding Types}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CountBar">
+                  <Button Classes="hit" Padding="5,3" Margin="-5,0" Command="{Binding $parent[UserControl].((vm:OverviewViewModel)DataContext).ShowTypeCommand}" CommandParameter="{Binding Label}" ToolTip.Tip="Show these devices"><Grid ColumnDefinitions="130,*,34">
+                    <TextBlock Text="{Binding Label}" Classes="small" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <c:HBar Grid.Column="1" Value="{Binding Count}" Maximum="{Binding Max}" Fill="{Binding Brush}" Height="9" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding Count}" Classes="small" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                  </Grid></Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </c:TilePanel>
+          <c:TilePanel Grid.Column="1" Title="Subnets" c:Click.Command="{Binding GoSubnetsCommand}">
+            <StackPanel>
+              <ItemsControl ItemsSource="{Binding Subnets}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:CountBar">
+                    <Button Classes="hit" Padding="5,3" Margin="-5,0" Command="{Binding $parent[UserControl].((vm:OverviewViewModel)DataContext).ShowSubnetCommand}" CommandParameter="{Binding Label}" ToolTip.Tip="Open this subnet in IP addresses"><Grid ColumnDefinitions="130,*,34">
+                      <TextBlock Text="{Binding Label}" Classes="small mono" VerticalAlignment="Center" />
+                      <c:HBar Grid.Column="1" Value="{Binding Count}" Maximum="{Binding Max}" Fill="{Binding Brush}" Height="9" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding Count}" Classes="small" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid></Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="VLANs seen" Classes="label" Margin="0,12,0,4" IsVisible="{Binding HasVlans}" />
+              <ItemsControl ItemsSource="{Binding Vlans}" IsVisible="{Binding HasVlans}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="m:VlanInfo">
+                    <Button Classes="link" Margin="0,0,6,6" Command="{Binding $parent[UserControl].((vm:OverviewViewModel)DataContext).ShowVlanCommand}" CommandParameter="{Binding Id}"><Border Classes="chip" ToolTip.Tip="{Binding Names}">
+                      <TextBlock FontSize="12" Foreground="{DynamicResource TextBrush}"><Run Text="VLAN " /><Run Text="{Binding Id}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Macs}" Foreground="{DynamicResource Muted}" /><Run Text=" MACs" Foreground="{DynamicResource Muted}" /></TextBlock>
+                    </Border></Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </c:TilePanel>
+          <c:TilePanel Grid.Column="2" Title="Network" Icon="{StaticResource IconNetwork}">
+            <c:TilePanel.HeaderRight>
+              <Button Classes="link" Content="Open folder" Command="{Binding OpenFolderCommand}" FontSize="12" />
+            </c:TilePanel.HeaderRight>
+            <ItemsControl ItemsSource="{Binding Network}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:KeyValue">
+                  <Grid ColumnDefinitions="100,*" Margin="0,3">
+                    <TextBlock Text="{Binding Key}" Classes="muted small" />
+                    <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12.5" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </c:TilePanel>
+        </Grid>
+
+        <Grid ColumnDefinitions="*,*">
+          <StackPanel Grid.Column="0">
+            <c:TilePanel Title="You are plugged into" Icon="{StaticResource IconPlug}" IsVisible="{Binding HasNeighbors}" c:Click.Command="{Binding GoTopologyCommand}">
+              <ItemsControl ItemsSource="{Binding Neighbors}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="m:Neighbor">
+                    <Grid ColumnDefinitions="Auto,*" Margin="0,4">
+                      <Border Classes="chip" VerticalAlignment="Top" Margin="0,0,10,0"><TextBlock Text="{Binding Proto}" FontSize="11" Foreground="{DynamicResource Accent}" /></Border>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock FontSize="13.5"><Run Text="{Binding Switch}" FontWeight="SemiBold" /><Run Text="  port " Foreground="{DynamicResource Muted}" /><Run Text="{Binding Port}" FontWeight="SemiBold" Foreground="{DynamicResource ChartBlue}" /><Run Text="  VLAN " Foreground="{DynamicResource Muted}" /><Run Text="{Binding Vlan}" /><Run Text="  voice " Foreground="{DynamicResource Muted}" /><Run Text="{Binding VoiceVlan}" /></TextBlock>
+                        <TextBlock Text="{Binding Model}" Classes="muted small" TextWrapping="Wrap" />
+                        <TextBlock Classes="muted small"><Run Text="mgmt " /><Run Text="{Binding Mgmt}" /><Run Text="  ·  " /><Run Text="{Binding Chassis}" /></TextBlock>
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </c:TilePanel>
+            <c:TilePanel Title="DHCP servers" c:Click.Command="{Binding GoSubnetsCommand}">
+              <ItemsControl ItemsSource="{Binding Dhcp}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="m:DhcpServer">
+                    <StackPanel Margin="0,3">
+                      <TextBlock FontSize="13"><Run Text="{Binding Server}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Mac}" Foreground="{DynamicResource Muted}" /><Run Text="  offers " Foreground="{DynamicResource Muted}" /><Run Text="{Binding Offered}" /></TextBlock>
+                      <TextBlock Classes="muted small"><Run Text="gw " /><Run Text="{Binding Router}" /><Run Text="  ·  dns " /><Run Text="{Binding Dns}" /><Run Text="  ·  " /><Run Text="{Binding Domain}" /></TextBlock>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </c:TilePanel>
+          </StackPanel>
+          <c:TilePanel Grid.Column="1" Title="Network findings" Icon="{StaticResource IconAlert}" c:Click.Command="{Binding GoSecurityCommand}">
+            <ItemsControl ItemsSource="{Binding Findings}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FindingRow">
+                  <Grid ColumnDefinitions="Auto,*" Margin="0,4">
+                    <Border CornerRadius="4" Padding="6,1" Margin="0,1,10,0" VerticalAlignment="Top" Background="{Binding Brush}" MinWidth="64">
+                      <TextBlock Text="{Binding SeverityUpper}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Detail}" Classes="muted small" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </c:TilePanel>
+        </Grid>
+      </StackPanel>
+    </ScrollViewer>
+  </Panel>
+</UserControl>

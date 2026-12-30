@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetRecon.UI.ViewModels"
+             xmlns:c="using:NetRecon.UI.Controls"
+             x:Class="NetRecon.UI.Views.ScanView"
+             x:DataType="vm:ScanViewModel">
+  <ScrollViewer x:Name="Scroller">
+    <StackPanel Margin="0,6,0,16">
+      <!-- network the phone is on -->
+      <c:TilePanel Title="This network" Icon="{StaticResource IconNetwork}">
+        <c:TilePanel.HeaderRight>
+          <Button Classes="link" Content="Refresh" Command="{Binding RefreshNetworkCommand}" />
+        </c:TilePanel.HeaderRight>
+        <StackPanel Spacing="6">
+          <ItemsControl ItemsSource="{Binding NetInfo}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:KeyValue">
+                <Grid ColumnDefinitions="110,*" Margin="0,2">
+                  <TextBlock Text="{Binding Key}" Classes="muted" />
+                  <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border IsVisible="{Binding HasNetWarning}" Background="#33FFD54F" CornerRadius="6" Padding="10,6">
+            <TextBlock Text="{Binding NetWarning}" TextWrapping="Wrap" />
+          </Border>
+          <Border IsVisible="{Binding NeedsWifiName}" Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="10,8">
+            <StackPanel Spacing="6">
+              <TextBlock TextWrapping="Wrap" Classes="muted" Text="Android only tells apps the Wi-Fi name and its security type with the location permission. It's optional: it lets the report check the Wi-Fi encryption." />
+              <Button Content="Allow Wi-Fi name" Command="{Binding AllowWifiNameCommand}" HorizontalAlignment="Left" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </c:TilePanel>
+
+      <!-- scan options -->
+      <c:TilePanel Title="Scan" Icon="{StaticResource IconScan}">
+        <StackPanel Spacing="10">
+          <StackPanel>
+            <TextBlock Text="CUSTOMER / SITE" Classes="label" />
+            <AutoCompleteBox Text="{Binding Site}" ItemsSource="{Binding Sites}" Watermark="e.g. branch-office" FilterMode="StartsWithOrdinal" IsEnabled="{Binding !Running}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="PROFILE" Classes="label" />
+            <UniformGrid Columns="3" IsEnabled="{Binding !Running}">
+              <RadioButton Classes="seg" GroupName="profile" IsChecked="{Binding Quick}" Content="Quick" />
+              <RadioButton Classes="seg" GroupName="profile" IsChecked="{Binding Standard}" Content="Standard" />
+              <RadioButton Classes="seg" GroupName="profile" IsChecked="{Binding Deep}" Content="Deep" />
+            </UniformGrid>
+            <TextBlock Text="{Binding ProfileHint}" Classes="muted small" TextWrapping="Wrap" Margin="2,6,0,0" />
+          </StackPanel>
+          <StackPanel Spacing="2" IsEnabled="{Binding !Running}">
+            <ToggleSwitch IsChecked="{Binding Audit}" OnContent="Security audit" OffContent="Security audit (off)" />
+            <ToggleSwitch IsChecked="{Binding Internet}" OnContent="Internet tests (egress, DNS bypass, public IP)" OffContent="Internet tests (off)" />
+            <ToggleSwitch IsChecked="{Binding IncludeVpn}" OnContent="Also probe VPN overlay peers" OffContent="Skip VPN overlay peers (Radmin, Tailscale...)" />
+          </StackPanel>
+          <Expander Header="Advanced" HorizontalAlignment="Stretch" IsEnabled="{Binding !Running}">
+            <StackPanel Spacing="10">
+              <StackPanel>
+                <TextBlock Text="EXTRA RANGES / IPs (other VLANs, subnets, Tailscale peer IPs)" Classes="label" TextWrapping="Wrap" />
+                <TextBox Text="{Binding Ranges}" Watermark="192.168.30.0/24, 100.101.5.7" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="PORTS (empty = profile default)" Classes="label" />
+                <TextBox Text="{Binding Ports}" Watermark="22,80,443,8000-8100" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="SNMP COMMUNITIES (empty = public,private)" Classes="label" />
+                <TextBox Text="{Binding Snmp}" Watermark="public,private" />
+              </StackPanel>
+              <CheckBox IsChecked="{Binding CsvSemicolon}" Content="CSV with ; (Excel in European locales)" />
+            </StackPanel>
+          </Expander>
+
+          <Button Classes="accent big" Command="{Binding StartCommand}" IsVisible="{Binding !Running}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:LineIcon Data="{StaticResource IconPlay}" Width="18" Height="18" Foreground="#15181D" />
+              <TextBlock Text="Start scan" />
+            </StackPanel>
+          </Button>
+          <Button Classes="danger big" Command="{Binding StopCommand}" IsVisible="{Binding Running}" IsEnabled="{Binding !Stopping}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:LineIcon Data="{StaticResource IconStop}" Width="18" Height="18" Foreground="#FF8A80" />
+              <TextBlock Text="Stop (keeps the report)" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </c:TilePanel>
+
+      <!-- progress + log -->
+      <c:TilePanel Title="Progress" Icon="{StaticResource IconClock}">
+        <c:TilePanel.HeaderRight>
+          <TextBlock Text="{Binding Elapsed}" Classes="muted" VerticalAlignment="Center" />
+        </c:TilePanel.HeaderRight>
+        <StackPanel Spacing="8">
+          <TextBlock Text="{Binding Stage}" TextWrapping="Wrap" />
+          <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Height="6" Foreground="{StaticResource Accent}" />
+          <Border Background="{StaticResource TermBg}" CornerRadius="6" Padding="8" MinHeight="140">
+            <ItemsControl ItemsSource="{Binding Log}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:LogLine">
+                  <SelectableTextBlock Text="{Binding Text}" Foreground="{Binding Brush}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+        </StackPanel>
+      </c:TilePanel>
+
+      <c:TilePanel Title="What a phone can't see" Icon="{StaticResource IconAlert}">
+        <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="13"
+                   Text="Android without root has no raw packet access, so there are no MAC addresses (Windows PCs still show theirs via NetBIOS), no LLDP/CDP switch port, no VLAN tags, no STP and no rogue-DHCP check. NetBIOS broadcasts (UDP 137) can't be heard either; LLMNR is. For the layer-2 picture run the Windows NetRecon on a cable. Only scan networks you are allowed to assess." />
+      </c:TilePanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

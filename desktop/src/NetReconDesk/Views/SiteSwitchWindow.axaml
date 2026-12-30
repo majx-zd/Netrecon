@@ -1,0 +1,33 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:NetReconDesk.Controls"
+        x:Class="NetReconDesk.Views.SiteSwitchWindow"
+        Title="Switch site" Icon="/Assets/netrecon.ico"
+        Width="480" SizeToContent="Height" CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24,20" Spacing="14">
+    <TextBlock Text="You are switching sites" FontSize="18" FontWeight="SemiBold" />
+    <Grid ColumnDefinitions="*,Auto,*">
+      <Border Background="{DynamicResource PanelAlt}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="8" Padding="12,8">
+        <StackPanel>
+          <TextBlock Text="FROM" Classes="muted" FontSize="9.5" LetterSpacing="1.5" />
+          <TextBlock x:Name="FromText" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Border>
+      <TextBlock Grid.Column="1" Text="→" FontSize="20" Margin="12,0" VerticalAlignment="Center" Classes="muted" />
+      <Border Grid.Column="2" Background="{DynamicResource Tint}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" CornerRadius="8" Padding="12,8">
+        <StackPanel>
+          <TextBlock x:Name="ToLabel" Text="TO" Classes="muted" FontSize="9.5" LetterSpacing="1.5" />
+          <TextBlock x:Name="ToText" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Accent}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Border>
+    </Grid>
+    <TextBlock Text="Save changes and switch?" FontSize="14.5" />
+    <TextBlock x:Name="ScanText" Classes="muted" TextWrapping="Wrap" IsVisible="False" />
+    <TextBlock x:Name="ErrorText" Foreground="{DynamicResource DangerText}" TextWrapping="Wrap" IsVisible="False" />
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+      <Button x:Name="CancelButton" Classes="ghost" Content="Cancel" Padding="16,7" IsCancel="True" Click="OnCancel" />
+      <Button x:Name="DiscardButton" Classes="ghost" Content="Switch without saving" Padding="16,7" IsVisible="False" Click="OnDiscard" />
+      <Button x:Name="SwitchButton" Classes="accent" Content="Save and switch" Padding="16,7" IsDefault="True" Click="OnSwitch" />
+    </StackPanel>
+  </StackPanel>
+</Window>

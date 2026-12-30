@@ -1,0 +1,73 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NetReconDesk.ViewModels"
+        xmlns:c="using:NetReconDesk.Controls"
+        xmlns:v="using:NetReconDesk.Views"
+        x:Class="NetReconDesk.Views.RackWindow"
+        x:DataType="vm:RackViewModel"
+        Title="{Binding Site, StringFormat='{}{0} - NetRecon · Rack'}" Icon="/Assets/netrecon.ico"
+        Width="1500" Height="950" MinWidth="800" MinHeight="500" WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="12,10">
+    <v:SiteSwitcher DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="0,0,0,10" />
+    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+      <Button Classes="ghost" Padding="8,4" Margin="0,0,4,4" Command="{Binding UndoRackCommand}" ToolTip.Tip="{Binding UndoTip}" ToolTip.ShowOnDisabled="True"
+              AutomationProperties.Name="Undo">
+        <c:LineIcon Data="{StaticResource IconUndo}" Width="14" Height="14" />
+      </Button>
+      <Button Classes="ghost" Padding="8,4" Margin="0,0,10,4" Command="{Binding RedoRackCommand}" ToolTip.Tip="{Binding RedoTip}" ToolTip.ShowOnDisabled="True"
+              AutomationProperties.Name="Redo">
+        <c:LineIcon Data="{StaticResource IconRedo}" Width="14" Height="14" />
+      </Button>
+      <Button Classes="link" Content="+ Rack" Command="{Binding AddRackCommand}" FontSize="12" Margin="0,0,14,4" />
+      <TextBlock Text="{Binding RackSummary}" Classes="muted small" VerticalAlignment="Center" Margin="0,0,14,4" />
+      <Border CornerRadius="6" Margin="0,0,6,4" Background="{DynamicResource PanelAlt}">
+        <StackPanel Orientation="Horizontal">
+          <Button Classes="ghost" Content="⇱ Snap to rack" FontSize="12" Padding="8,2" CornerRadius="6,0,0,6" Command="{Binding SnapToRackCommand}"
+                  ToolTip.Tip="Line the devices up from the top without gaps, close racks that are left empty, and resize the racks and devices so everything fits the view. Order and cables stay. Ctrl+Z puts the devices back." />
+          <Button Classes="ghost" Padding="6,2" FontSize="10" CornerRadius="0,6,6,0" ToolTip.Tip="Snap options" AutomationProperties.Name="Snap options">
+            <TextBlock Text="▾" VerticalAlignment="Center" />
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedLeft">
+                <StackPanel Spacing="6" Width="300">
+                  <CheckBox IsChecked="{Binding AutoSnap}" Content="Snap after every add and remove" FontSize="12"
+                            ToolTip.Tip="Closes the gap in the rack each time you add or remove a device. Devices stay in their rack." />
+                  <Button Classes="link" Content="Close gaps only, keep every device in its rack" FontSize="12" HorizontalAlignment="Left" Command="{Binding SnapInsideRacksCommand}" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+        </StackPanel>
+      </Border>
+      <ToggleButton IsChecked="{Binding FitView}" Content="⤢ Fit view" FontSize="12" Padding="8,3" Margin="0,0,10,4"
+                    ToolTip.Tip="On: all racks are resized to fit the visible area. Off: full size, scroll to see the rest." />
+      <ToggleButton IsChecked="{Binding ShowUnknown}" Content="{Binding UnknownText}" FontSize="12" Padding="8,3" Margin="0,0,10,4" IsEnabled="{Binding HasUnknown}"
+                    ToolTip.ShowOnDisabled="True"
+                    ToolTip.Tip="Show or hide devices that could not be recognised: only their address and the maker of the network card are known. Hidden, they are never put in the rack. A device you drag in yourself, or that has a cable, always stays." />
+      <CheckBox IsChecked="{Binding ShowVirtual}" Content="{Binding VirtualText}" FontSize="12" Margin="0,0,10,4"
+                      ToolTip.Tip="Show virtual machines and containers found on the network. Off: the rack holds only real hardware. A virtual router that is the network's gateway always stays." />
+      <CheckBox IsChecked="{Binding ShowCables}" Content="Cables" FontSize="12" Margin="0,0,10,4" />
+      <CheckBox IsChecked="{Binding ShowVlans}" Content="VLAN colours" FontSize="12" Margin="0,0,10,4" />
+      <ComboBox ItemsSource="{Binding CableColorModes}" SelectedItem="{Binding CableColorChoice}" MinWidth="170" FontSize="12" Margin="0,0,10,4" />
+      <ComboBox ItemsSource="{Binding FilterOptions}" SelectedItem="{Binding NetFilterChoice}" MinWidth="200" FontSize="12" Margin="0,0,10,4" />
+      <TextBlock FontSize="12" Foreground="{Binding PlanSummaryBrush}" Text="{Binding PlanSummaryText}" VerticalAlignment="Center" Margin="0,0,10,4" />
+      <ToggleButton IsChecked="{Binding BoxSelect}" Content="⬚ Select ports" FontSize="12" Padding="8,3" Margin="0,0,8,4" />
+      <CheckBox IsChecked="{Binding AutoConnect}" Content="Auto-connect" FontSize="12" Margin="0,0,10,4" />
+      <TextBlock Text="{Binding SelectionText}" Foreground="{DynamicResource Accent}" FontSize="12" VerticalAlignment="Center" Margin="0,0,0,4" TextTrimming="CharacterEllipsis" MaxWidth="500" />
+    </WrapPanel>
+    <SelectableTextBlock DockPanel.Dock="Bottom" Text="{Binding SelectedPortText}" TextWrapping="Wrap" FontSize="12" Margin="0,6,0,0" MaxHeight="60" />
+    <TextBlock DockPanel.Dock="Bottom" Classes="muted small" Margin="0,4,0,0"
+               Text="Same rack as the main window: changes show in both. Double-click a device for its config. Drag from the main window's device list or catalog into this window too." />
+    <ScrollViewer HorizontalScrollBarVisibility="Auto">
+            <c:RackZoom Fit="{Binding FitView}">
+            <c:RackCanvas x:Name="PopCanvas" Devices="{Binding Placed}" Cables="{Binding Cables}" Suggested="{Binding Suggested}"
+                          Units="{Binding RackUnits}" Revision="{Binding RackRevision}"
+                          HighlightSwitch="{Binding HighlightSwitch}" HighlightPort="{Binding HighlightPort}"
+                          BlinkPhase="{Binding BlinkPhase}" SelectedPort="{Binding SelectedPort}" SelectedDevice="{Binding SelectedDevice}"
+                          Plan="{Binding Plan}" ShowVlans="{Binding ShowVlans}" PathCables="{Binding PathCables}" PathPorts="{Binding PathPorts}"
+                          CableColorMode="{Binding CableColorMode}" NetFilter="{Binding NetFilter}"
+                          PortIssues="{Binding PortIssues}" PortLeases="{Binding PortLeases}"
+                          BoxSelect="{Binding BoxSelect}" AutoConnect="{Binding AutoConnect}" RackNames="{Binding RackNames}" DeviceIps="{Binding DeviceIps}" PortNet="{Binding PortNet}" ShowCables="{Binding ShowCables}" />
+            </c:RackZoom>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

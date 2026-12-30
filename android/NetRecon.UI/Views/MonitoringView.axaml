@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetRecon.UI.ViewModels"
+             xmlns:c="using:NetRecon.UI.Controls"
+             x:Class="NetRecon.UI.Views.MonitoringView"
+             x:DataType="vm:MonitoringViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="0,8,0,16">
+      <TextBlock Text="Monitoring" Classes="h1" Margin="16,0,16,0" />
+      <TextBlock Classes="muted small" TextWrapping="Wrap" Margin="16,2,16,6"
+                 Text="Re-scans a site on a schedule and lists what changed: new or vanished devices, newly opened ports, new findings and score changes." />
+
+      <c:TilePanel>
+        <StackPanel Spacing="10">
+          <StackPanel Spacing="4">
+            <TextBlock Text="SITE" Classes="muted small" />
+            <TextBox Text="{Binding Site}" Watermark="customer / site" IsEnabled="{Binding !Enabled}" />
+            <ItemsControl ItemsSource="{Binding Sites}" IsEnabled="{Binding !Enabled}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Button Classes="link" Content="{Binding}" FontSize="12.5" Margin="0,0,12,0"
+                          Command="{Binding $parent[UserControl].((vm:MonitoringViewModel)DataContext).PickSiteCommand}" CommandParameter="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <Grid ColumnDefinitions="*,12,120">
+            <StackPanel Spacing="4">
+              <TextBlock Text="PROFILE" Classes="muted small" />
+              <UniformGrid Columns="2" IsEnabled="{Binding !Enabled}">
+                <RadioButton Classes="seg" GroupName="monprofile" IsChecked="{Binding Quick}" Content="Quick" />
+                <RadioButton Classes="seg" GroupName="monprofile" IsChecked="{Binding Standard}" Content="Standard" />
+              </UniformGrid>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="4">
+              <TextBlock Text="EVERY (MIN)" Classes="muted small" />
+              <NumericUpDown Value="{Binding IntervalMinutes}" Minimum="5" Maximum="1440" Increment="15" FormatString="0" IsEnabled="{Binding !Enabled}" />
+            </StackPanel>
+          </Grid>
+          <Button Classes="accent big" Command="{Binding StartMonitoringCommand}" IsVisible="{Binding !Enabled}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:LineIcon Data="{StaticResource IconMonitor}" Width="16" Height="16" Foreground="#15181D" />
+              <TextBlock Text="Start monitoring" FontWeight="SemiBold" />
+            </StackPanel>
+          </Button>
+          <Button Classes="big" Command="{Binding StopMonitoringCommand}" IsVisible="{Binding Enabled}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:LineIcon Data="{StaticResource IconStop}" Width="14" Height="14" />
+              <TextBlock Text="Stop monitoring" FontWeight="SemiBold" />
+            </StackPanel>
+          </Button>
+          <UniformGrid Columns="2">
+            <Button Content="Scan now" Command="{Binding RunNowCommand}" IsEnabled="{Binding !Running}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,4,0" />
+            <Button Content="Compare last two" Command="{Binding CompareLatestCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="4,0,0,0" />
+          </UniformGrid>
+          <StackPanel Spacing="2">
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding NextRunText}" Classes="muted small" />
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding Running}" Height="3" Margin="0,4,0,0" />
+          </StackPanel>
+          <TextBlock Classes="muted small" TextWrapping="Wrap"
+                     Text="Runs while the app is open, or in the background while the &quot;NetRecon monitoring&quot; notification shows. The phone must stay on the site's Wi-Fi; missed runs are skipped. Devices are matched by MAC where the phone knows it (NetBIOS), otherwise by IP." />
+        </StackPanel>
+      </c:TilePanel>
+
+      <DockPanel Margin="16,10,16,4" IsVisible="{Binding HasHistory}">
+        <Button DockPanel.Dock="Right" Classes="link" Content="Clear" FontSize="12.5" Command="{Binding ClearHistoryCommand}" />
+        <TextBlock Text="Changes" Classes="h2" />
+      </DockPanel>
+      <TextBlock Text="No changes recorded yet." Classes="muted" Margin="16,8" IsVisible="{Binding !HasHistory}" />
+      <ItemsControl ItemsSource="{Binding Runs}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:MonitorRunVm">
+            <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="12,10" Margin="10,4" BorderBrush="{Binding Brush}" BorderThickness="3,0,0,0">
+              <StackPanel Spacing="6">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding When}" Classes="muted small" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" Foreground="{Binding Brush}" TextWrapping="Wrap" />
+                </DockPanel>
+                <ItemsControl ItemsSource="{Binding Items}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ChangeItemVm">
+                      <Grid ColumnDefinitions="58,*" Margin="0,3">
+                        <Border Background="{Binding Brush}" CornerRadius="4" Padding="4,1" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,2,0,0">
+                          <TextBlock Text="{Binding Tag}" Foreground="#15181D" FontSize="10.5" FontWeight="Bold" />
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                          <TextBlock Text="{Binding C.Headline}" TextWrapping="Wrap" FontSize="13.5" />
+                          <TextBlock Text="{Binding C.Detail}" TextWrapping="Wrap" Classes="muted small" IsVisible="{Binding HasDetail}" />
+                        </StackPanel>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

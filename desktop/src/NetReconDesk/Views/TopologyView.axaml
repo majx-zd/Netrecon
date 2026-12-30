@@ -1,0 +1,186 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             xmlns:local="using:NetReconDesk.Views"
+             x:Class="NetReconDesk.Views.TopologyView"
+             x:DataType="vm:TopologyViewModel">
+  <Panel>
+    <local:NoScanHint IsVisible="{Binding !HasScan}" />
+    <Grid ColumnDefinitions="*,430" IsVisible="{Binding HasScan}">
+      <c:TilePanel Grid.Column="0" Title="Network map" Icon="{StaticResource IconTopology}" Padding="2">
+        <c:TilePanel.HeaderRight>
+          <ToggleButton Classes="ghost" IsChecked="{Binding Physical}" Margin="0,4,12,0" ToolTip.Tip="On: cables and switch ports. Off: logical map (internet, gateways, subnets, devices).">
+            <TextBlock Text="Cables &amp; ports view" />
+          </ToggleButton>
+        </c:TilePanel.HeaderRight>
+        <DockPanel Margin="10,0,10,10">
+          <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,2">
+            <WrapPanel.Styles>
+              <Style Selector="WrapPanel > :is(Control)"><Setter Property="Margin" Value="0,0,10,8" /></Style>
+            </WrapPanel.Styles>
+            <ComboBox ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}" Width="230"
+                      ToolTip.Tip="Highlight the route a VLAN / subnet takes to the internet">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:MapFilter">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Ellipse Width="10" Height="10" Fill="{Binding Brush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Label}" />
+                    <TextBlock Text="{Binding Count}" Classes="muted small" VerticalAlignment="Center" />
+                  </StackPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <ComboBox ItemsSource="{Binding Arrangements}" SelectedItem="{Binding Arrange}" Width="160" ToolTip.Tip="How the devices are arranged. Each arrangement keeps its own hand-made positions.">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:MapArrange"><TextBlock Text="{Binding Label}" /></DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Classes="ghost" Command="{Binding AutoLayoutCommand}" ToolTip.Tip="Arrange all devices automatically. Replaces the positions you made by hand in this view (Undo brings them back).">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <c:LineIcon Data="{StaticResource IconRefresh}" Width="14" Height="14" />
+                <TextBlock Text="Auto-layout" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ghost" Command="{Binding UndoCommand}" Content="Undo" ToolTip.Tip="Take back the last move or auto-layout (Ctrl+Z)" />
+            <CheckBox Content="Port names" IsChecked="{Binding ShowPorts}" IsVisible="{Binding Physical}" />
+            <CheckBox Content="Speed" IsChecked="{Binding ShowSpeeds}" IsVisible="{Binding Physical}"
+                      ToolTip.Tip="&quot;1G&quot; = the link runs at 1 Gbit/s, as read from the device. &quot;≤1G&quot; = the most the port can do; the real speed was not read." />
+            <Button Classes="ghost" ToolTip.Tip="Save the whole map as a picture">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <c:LineIcon Data="{StaticResource IconDownload}" Width="14" Height="14" />
+                <TextBlock Text="Export" />
+              </StackPanel>
+              <Button.Flyout>
+                <MenuFlyout>
+                  <MenuItem Header="PNG, light background (slides, print)" Tag="png light" Click="OnExport" />
+                  <MenuItem Header="PNG, dark background" Tag="png dark" Click="OnExport" />
+                  <Separator />
+                  <MenuItem Header="SVG, light background (slides, print)" Tag="svg light" Click="OnExport" />
+                  <MenuItem Header="SVG, dark background" Tag="svg dark" Click="OnExport" />
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+            <TextBlock Text="{Binding ExportText}" Classes="muted small" VerticalAlignment="Center" />
+          </WrapPanel>
+          <WrapPanel DockPanel.Dock="Bottom" Margin="2,8,0,0">
+            <WrapPanel.Styles>
+              <Style Selector="WrapPanel > :is(Control)"><Setter Property="Margin" Value="0,0,16,3" /></Style>
+            </WrapPanel.Styles>
+            <TextBlock Text="{Binding Stats}" Classes="muted small" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding LayoutText}" Classes="small" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"
+                       IsVisible="{Binding LayoutText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding Physical}"><Path Data="M0,0 L8,4 L0,8 Z" Fill="{DynamicResource ChartGreen}" VerticalAlignment="Center" /><TextBlock Text="learned on that port" Classes="muted small" /></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding Physical}"><Path Data="M0,0 L8,4 L0,8 Z" Fill="{DynamicResource Accent}" VerticalAlignment="Center" /><TextBlock Text="inferred (port unknown)" Classes="muted small" /></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5"><Rectangle Width="20" Height="2" Fill="{DynamicResource ChartRed}" VerticalAlignment="Center" /><TextBlock Text="WAN" Classes="muted small" /></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding Physical}"><Rectangle Width="20" Height="2" Fill="{DynamicResource ChartPurple}" VerticalAlignment="Center" /><TextBlock Text="VPN" Classes="muted small" /></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding Physical}"><Rectangle Width="20" Height="3" Fill="{DynamicResource Muted}" VerticalAlignment="Center" /><TextBlock Text="thick = trunk (several VLANs)" Classes="muted small" /></StackPanel>
+            <ItemsControl ItemsSource="{Binding Legend}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MapLegend">
+                  <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,14,0">
+                    <c:DeviceIconView Glyph="{Binding Glyph}" Width="20" Height="20" />
+                    <TextBlock Text="{Binding Label}" Classes="muted small" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Count}" Classes="small" VerticalAlignment="Center" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </WrapPanel>
+          <TextBlock DockPanel.Dock="Bottom" Text="{Binding Note}" Classes="muted small" TextWrapping="Wrap" Margin="2,6,0,0"
+                     IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <Border CornerRadius="8" ClipToBounds="True">
+            <Panel>
+              <c:NetMapView x:Name="MapView" Map="{Binding Map}" ViewKey="{Binding ViewKey}" SelectedId="{Binding SelectedId}" Filter="{Binding FilterKey}"
+                            ShowPorts="{Binding ShowPorts}" ShowSpeeds="{Binding ShowSpeeds}" FitVersion="{Binding FitVersion}" RedrawVersion="{Binding RedrawVersion}"
+                            MovedCommand="{Binding MovedCommand}" />
+              <TextBlock Text="This scan has no logical map. Turn on &quot;Cables &amp; ports view&quot;." Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding LogicalEmpty}" />
+              <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,12,12" Padding="4" CornerRadius="8" Background="{DynamicResource PanelAlt}"
+                      BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1">
+                <StackPanel Spacing="3">
+                  <StackPanel.Styles>
+                    <Style Selector="Button">
+                      <Setter Property="Width" Value="46" />
+                      <Setter Property="Height" Value="28" />
+                      <Setter Property="Padding" Value="0" />
+                      <Setter Property="Focusable" Value="False" />
+                      <Setter Property="HorizontalContentAlignment" Value="Center" />
+                      <Setter Property="VerticalContentAlignment" Value="Center" />
+                    </Style>
+                  </StackPanel.Styles>
+                  <Button Classes="ghost" Content="+" FontSize="16" Click="OnZoomIn" ToolTip.Tip="Zoom in (wheel up or +)" />
+                  <Button Classes="ghost" Content="{Binding #MapView.ZoomText}" FontSize="11" Click="OnZoomReset" ToolTip.Tip="Back to 100%" />
+                  <Button Classes="ghost" Content="−" FontSize="16" Click="OnZoomOut" ToolTip.Tip="Zoom out (wheel down or −)" />
+                  <Button Classes="ghost" Click="OnFit" ToolTip.Tip="Fit the whole map into the window (0)"><c:LineIcon Data="{StaticResource IconFit}" Width="15" Height="15" /></Button>
+                  <Button Classes="ghost" Click="OnCenter" ToolTip.Tip="Bring the selected device to the middle"><c:LineIcon Data="{StaticResource IconTarget}" Width="15" Height="15" /></Button>
+                </StackPanel>
+              </Border>
+            </Panel>
+          </Border>
+        </DockPanel>
+      </c:TilePanel>
+
+      <c:TilePanel Grid.Column="1" Title="Device">
+        <ScrollViewer>
+          <StackPanel Spacing="10" Margin="0,0,8,0">
+            <Grid ColumnDefinitions="64,*">
+              <Border Width="60" Height="60" CornerRadius="10" Background="{DynamicResource PanelAlt}" IsVisible="{Binding HasSelection}">
+                <c:DeviceIconView Glyph="{Binding SelGlyph}" />
+              </Border>
+              <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                <SelectableTextBlock Text="{Binding SelectedTitle}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasSelection}">
+                  <SelectableTextBlock Text="{Binding SelIp}" Classes="mono" FontSize="12.5" VerticalAlignment="Center" />
+                  <Button Classes="link" Padding="3,0" Command="{Binding CopyIpCommand}" ToolTip.Tip="Copy IP" IsVisible="{Binding SelIp, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><c:LineIcon Data="{StaticResource IconCopy}" Width="12" Height="12" /></Button>
+                  <SelectableTextBlock Text="{Binding SelMac}" Classes="mono muted" FontSize="12.5" Margin="8,0,0,0" VerticalAlignment="Center" />
+                  <Button Classes="link" Padding="3,0" Command="{Binding CopyMacCommand}" ToolTip.Tip="Copy MAC" IsVisible="{Binding SelMac, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><c:LineIcon Data="{StaticResource IconCopy}" Width="12" Height="12" /></Button>
+                </StackPanel>
+                <TextBlock Text="{Binding SelType}" Classes="muted small" TextWrapping="Wrap" />
+                <Button Classes="link" Padding="0,2" Content="Copy all details" FontSize="11.5" Command="{Binding CopyAllCommand}" IsVisible="{Binding HasSelection}" HorizontalAlignment="Left" />
+              </StackPanel>
+            </Grid>
+            <SelectableTextBlock Text="{Binding SelectedDetail}" TextWrapping="Wrap" Classes="muted small" LineHeight="18" />
+
+            <!-- where the cable lands -->
+            <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10" IsVisible="{Binding CableText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <StackPanel Spacing="4">
+                <TextBlock Text="CABLE" Classes="label" />
+                <SelectableTextBlock Text="{Binding CableText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <StackPanel Spacing="4" IsVisible="{Binding HasUpRack}">
+              <TextBlock Classes="label"><Run Text="PLUGGED INTO " /><Run Text="{Binding UpRackName}" /><Run Text="  " /><Run Text="{Binding UpRackPort}" Foreground="{DynamicResource Accent}" /></TextBlock>
+              <c:RackView Devices="{Binding UpRack}" HighlightSwitch="{Binding UpRackName}" HighlightPort="{Binding UpRackPort}" BlinkPhase="True" />
+            </StackPanel>
+            <StackPanel Spacing="4" IsVisible="{Binding HasThisRack}">
+              <TextBlock Classes="label"><Run Text="THIS DEVICE  " /><Run Text="uplink " /><Run Text="{Binding ThisRackPort}" Foreground="{DynamicResource Accent}" /><Run Text="   · click a port to jump to its device" /></TextBlock>
+              <c:RackView Devices="{Binding ThisRack}" HighlightSwitch="{Binding ThisRackName}" HighlightPort="{Binding ThisRackPort}" BlinkPhase="True"
+                          SelectedPort="{Binding ThisRackSelectedPort}" SelectedDevice="{Binding ThisRackSelectedDevice}" />
+            </StackPanel>
+
+            <TextBlock Text="CONNECTIONS" Classes="label" Margin="0,4,0,0" IsVisible="{Binding HasSelection}" />
+            <ItemsControl ItemsSource="{Binding Connections}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MapConnection">
+                  <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,5" Margin="0,0,0,4"
+                          Command="{Binding $parent[local:TopologyView].((vm:TopologyViewModel)DataContext).SelectConnectionCommand}" CommandParameter="{Binding}">
+                    <Grid ColumnDefinitions="10,74,30,*">
+                      <Path Data="M0,0 L8,4 L0,8 Z" Fill="{Binding StateBrush}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding MyPortText}" Classes="mono" FontSize="12" Foreground="{DynamicResource ChartBlue}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <c:DeviceIconView Grid.Column="2" Glyph="{Binding FarGlyph}" Width="26" Height="26" />
+                      <StackPanel Grid.Column="3" Margin="6,0,0,0">
+                        <TextBlock Text="{Binding FarText}" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Sub}" Classes="muted small" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </c:TilePanel>
+    </Grid>
+  </Panel>
+</UserControl>

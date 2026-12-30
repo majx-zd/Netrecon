@@ -1,0 +1,52 @@
+import asyncio, json
+from playwright.async_api import async_playwright
+URL = open('/tmp/nr_url.txt').read().strip()
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        pg = await b.new_page(viewport={"width": 1600, "height": 1000})
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.on("console", lambda m: m.type == "error" and errs.append(m.text))
+        pg.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+        await pg.goto(URL); await pg.wait_for_timeout(1200)
+        devs = await pg.eval_on_selector_all(".dev .n", "e=>e.map(x=>x.textContent)")
+        print("rack devices after autofill:", devs)
+        await pg.screenshot(path="/tmp/uitest/1_autofill.png")
+        await pg.click("#bIdent"); await pg.wait_for_timeout(600)
+        await pg.screenshot(path="/tmp/uitest/2_listening.png")
+        await pg.wait_for_function("document.querySelector('#istatus').innerText.startsWith('Answered')", timeout=10000)
+        blinking = await pg.eval_on_selector_all(".port.blink", "e=>e.map(x=>x.title.split('\\n')[0])")
+        print("blinking ports:", blinking)
+        await pg.fill("#lbl", "Ured 3 - A")
+        await pg.select_option("#lpp", index=7)
+        await pg.screenshot(path="/tmp/uitest/3_identified.png")
+        await pg.click("#bNext"); await pg.wait_for_timeout(500)
+        await pg.wait_for_function("document.querySelector('#istatus').innerText.startsWith('Answered')", timeout=10000); await pg.wait_for_timeout(300)
+        print("2nd identify blinking:", await pg.eval_on_selector_all(".port.blink", "e=>e.map(x=>x.title.split('\\n')[0])"))
+        await pg.fill("#lbl", "Ured 4 - B"); await pg.click("#bLbl"); await pg.wait_for_timeout(600)
+        rows = await pg.eval_on_selector_all("#smap tr.click", "e=>e.map(x=>x.innerText.replace(/\\t/g,' | '))")
+        print("socket map:", rows)
+        # blink controls
+        await pg.click("#bAct"); await pg.wait_for_timeout(500); print("activity:", await pg.inner_text("#bstatus"))
+        await pg.click("#bFlap"); await pg.wait_for_timeout(500); print("flap:", await pg.inner_text("#bstatus"))
+        print("mt target:", await pg.input_value("#mtHost"), await pg.input_value("#mtIf"), "open:", await pg.eval_on_selector("#mtBox", "e=>e.open"))
+        await pg.eval_on_selector("#mtBox", "e=>e.open=true")
+        await pg.fill("#mtHost", "127.0.0.1"); await pg.fill("#mtPort", "18728"); await pg.fill("#mtPass", "secret"); await pg.fill("#bsecs", "3")
+        await pg.click("#bMt"); await pg.wait_for_timeout(2500); print("mikrotik:", await pg.inner_text("#bstatus"))
+        # port dialog + device dialog
+        await pg.click(".port.mapped"); await pg.wait_for_timeout(300)
+        await pg.screenshot(path="/tmp/uitest/4_portdialog.png")
+        await pg.keyboard.press("Escape")
+        # drag first device down by 3U
+        h = await pg.query_selector(".dev .dhead"); bb = await h.bounding_box()
+        await pg.mouse.move(bb["x"] + 40, bb["y"] + 10); await pg.mouse.down(); await pg.mouse.move(bb["x"] + 40, bb["y"] + 10 + 44 * 3, steps=8); await pg.mouse.up()
+        await pg.wait_for_timeout(800)
+        await pg.screenshot(path="/tmp/uitest/5_final.png", full_page=False)
+        st = await pg.evaluate("fetch('/api/state?t='+TOKEN).then(r=>r.json())")
+        rack = st["rack"]
+        print("saved devices:", [(d["name"], d["u"], d["kind"], d.get("ports"), d.get("sfp")) for d in rack["devices"]])
+        print("saved map:", {k.split(':')[1]: (v.get('socket'), v.get('vlan'), v.get('patch','')[-4:] if v.get('patch') else None) for k, v in rack["map"].items()})
+        print("errors:", errs)
+        await b.close()
+asyncio.run(main())

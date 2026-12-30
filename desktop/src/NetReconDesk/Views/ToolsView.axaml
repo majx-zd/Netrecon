@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             xmlns:v="using:NetReconDesk.Views"
+             x:Class="NetReconDesk.Views.ToolsView"
+             x:DataType="vm:ToolsViewModel">
+  <TabControl SelectedIndex="{Binding Tab}" Padding="0,8,0,0">
+    <TabItem Header="Port traffic" FontSize="15">
+      <v:PortTrafficView DataContext="{Binding Traffic}" />
+    </TabItem>
+    <TabItem Header="Bandwidth history" FontSize="15">
+      <v:TrafficHistoryView DataContext="{Binding History}" />
+    </TabItem>
+    <TabItem Header="Ping &amp; traceroute" FontSize="15">
+      <v:PingTraceView DataContext="{Binding Probe}" />
+    </TabItem>
+  </TabControl>
+</UserControl>

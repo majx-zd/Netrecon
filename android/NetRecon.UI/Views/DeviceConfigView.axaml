@@ -1,0 +1,136 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetRecon.UI.ViewModels"
+             x:Class="NetRecon.UI.Views.DeviceConfigView"
+             x:DataType="vm:RackViewModel">
+  <UserControl.Styles>
+    <Style Selector="StackPanel.fld"><Setter Property="Margin" Value="0,0,8,6" /></Style>
+    <Style Selector="StackPanel.fld TextBox"><Setter Property="FontSize" Value="13" /><Setter Property="MinHeight" Value="36" /></Style>
+  </UserControl.Styles>
+    <StackPanel Spacing="8" Margin="0,0,8,0">
+      <TextBlock Text="{Binding DevConfigTitle}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+      <TextBlock Text="{Binding WanStatus}" Foreground="{Binding WanStatusBrush}" FontSize="12" TextWrapping="Wrap"
+                 IsVisible="{Binding WanStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <StackPanel Spacing="8" IsVisible="{Binding HasDevConfig}">
+        <!-- internet connection -->
+        <Border IsVisible="{Binding DevIsIsp}" Background="{StaticResource PanelAlt}" CornerRadius="8" Padding="10,8">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="label"><Run Text="INTERNET CONNECTION  ·  " /><Run Text="{Binding IspType}" /></TextBlock>
+            <WrapPanel>
+              <TextBlock Text="Provider gives" Classes="muted small" VerticalAlignment="Center" Margin="0,0,6,4" />
+              <ComboBox ItemsSource="{Binding IspModes}" SelectedItem="{Binding IspMode}" MinWidth="200" FontSize="12" Margin="0,0,14,4" />
+              <CheckBox IsChecked="{Binding IspUp}" Content="Line is up" FontSize="12" Margin="0,0,14,4"
+                        ToolTip.Tip="Untick to simulate an outage: everything that needs internet turns red" />
+              <TextBlock Text="Speed" Classes="muted small" VerticalAlignment="Center" Margin="0,0,6,4" />
+              <TextBox Text="{Binding IspSpeed}" Watermark="1000/500 Mbit" Width="130" FontSize="12" Margin="0,0,0,4" />
+            </WrapPanel>
+            <WrapPanel>
+              <StackPanel Classes="fld" IsVisible="{Binding IspHasSubnet}" MinWidth="200"><TextBlock Text="Subnet for the router" Classes="muted small" /><TextBox Text="{Binding IspSubnet}" Watermark="192.168.1.0/24" /></StackPanel>
+              <StackPanel Classes="fld" IsVisible="{Binding IspHasSubnet}" MinWidth="160"><TextBlock Text="Gateway" Classes="muted small" /><TextBox Text="{Binding IspGateway}" Watermark="192.168.1.1" /></StackPanel>
+              <StackPanel Classes="fld" MinWidth="160"><TextBlock Text="Public IP" Classes="muted small" /><TextBox Text="{Binding IspPublicIp}" Watermark="what the internet sees" /></StackPanel>
+              <StackPanel Classes="fld" MinWidth="160"><TextBlock Text="DNS" Classes="muted small" /><TextBox Text="{Binding IspDns}" Watermark="1.1.1.1, 8.8.8.8" /></StackPanel>
+              <StackPanel Classes="fld" IsVisible="{Binding IspIsPppoe}" MinWidth="160"><TextBlock Text="PPPoE user" Classes="muted small" /><TextBox Text="{Binding IspPppoeUser}" Watermark="user@isp" /></StackPanel>
+            </WrapPanel>
+            <WrapPanel IsVisible="{Binding IspIsDhcp}">
+              <CheckBox IsChecked="{Binding IspDhcp}" Content="DHCP server on" FontSize="12" Margin="0,0,14,4" ToolTip.Tip="The box hands an address to whatever is plugged into its LAN ports (your router's WAN)" />
+              <TextBlock Text="Pool" Classes="muted small" VerticalAlignment="Center" Margin="0,0,6,4" />
+              <TextBox Text="{Binding IspPool}" Watermark="auto: .100 - .199" Width="240" FontSize="12" Margin="0,0,14,4" />
+              <TextBlock Text="Lease" Classes="muted small" VerticalAlignment="Center" Margin="0,0,6,4" />
+              <TextBox Text="{Binding IspLease}" Watermark="1d" Width="70" FontSize="12" Margin="0,0,0,4" />
+            </WrapPanel>
+            <TextBlock Classes="muted small" TextWrapping="Wrap"
+                       Text="Cable the router's WAN port to a LAN port of this box, then on the router: + WAN with the matching type (DHCP client for DHCP, Static with an address from the block, PPPoE with the same user)." />
+          </StackPanel>
+        </Border>
+        <!-- management IP -->
+        <WrapPanel IsVisible="{Binding !DevIsIsp}">
+          <TextBlock Text="MANAGEMENT IP" Classes="label" VerticalAlignment="Center" Margin="0,0,10,4" />
+          <ComboBox ItemsSource="{Binding DevIpModes}" SelectedItem="{Binding DevIpMode}" Width="100" FontSize="12" Margin="0,0,8,4" />
+          <TextBox Text="{Binding DevIp}" Watermark="192.168.99.2" Width="160" FontSize="12" Margin="0,0,8,4" IsVisible="{Binding DevIpIsStatic}" />
+          <TextBlock Text="VLAN" Classes="muted small" VerticalAlignment="Center" Margin="0,0,6,4" />
+          <NumericUpDown Value="{Binding DevMgmtVlan}" Minimum="1" Maximum="4094" FormatString="0" Width="110" FontSize="12" Margin="0,0,10,4" />
+          <TextBlock Text="{Binding DevIpResult}" FontSize="12" VerticalAlignment="Center" Margin="0,0,0,4" />
+        </WrapPanel>
+        <!-- interfaces -->
+        <StackPanel Spacing="4" IsVisible="{Binding !DevIsIsp}">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="INTERFACES (WAN, LAN, MGMT)" Classes="label" VerticalAlignment="Center" />
+            <Button Classes="accent" Content="+ WAN" Command="{Binding AddWanCommand}" Padding="10,2" FontSize="12"
+                    ToolTip.Tip="Internet uplink on a routed port (not part of the switch bridge). NAT is on by default." />
+            <Button Classes="ghost" Content="+ Interface" Command="{Binding AddIfaceCommand}" Padding="10,2" FontSize="12"
+                    ToolTip.Tip="Another routed interface: a second WAN, a link network, a management port…" />
+          </StackPanel>
+
+          <ItemsControl ItemsSource="{Binding IfaceRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:IfaceRow">
+                <Border Background="{StaticResource PanelAlt}" CornerRadius="8" Padding="10,6" Margin="0,0,0,6">
+                  <WrapPanel>
+                    <StackPanel Classes="fld" Width="96"><TextBlock Text="Role" Classes="muted small" /><ComboBox ItemsSource="{x:Static vm:IfaceRow.Roles}" SelectedItem="{Binding Role}" HorizontalAlignment="Stretch" /></StackPanel>
+                    <StackPanel Classes="fld" Width="120"><TextBlock Text="Port" Classes="muted small" /><ComboBox ItemsSource="{Binding Ports}" SelectedItem="{Binding Port}" HorizontalAlignment="Stretch" /></StackPanel>
+                    <StackPanel Classes="fld" Width="70"><TextBlock Text="VLAN" Classes="muted small" /><TextBox Text="{Binding VlanText}" Watermark="–" /></StackPanel>
+                    <StackPanel Classes="fld" Width="130"><TextBlock Text="Addressing" Classes="muted small" /><ComboBox ItemsSource="{x:Static vm:IfaceRow.Modes}" SelectedItem="{Binding Mode}" HorizontalAlignment="Stretch" /></StackPanel>
+                    <StackPanel Classes="fld" Width="170" IsVisible="{Binding IsStatic}"><TextBlock Text="IP / prefix" Classes="muted small" /><TextBox Text="{Binding Ip}" Watermark="203.0.113.10/29" /></StackPanel>
+                    <StackPanel Classes="fld" Width="170" IsVisible="{Binding IsPppoe}"><TextBlock Text="PPPoE user" Classes="muted small" /><TextBox Text="{Binding PppoeUser}" Watermark="user@isp" /></StackPanel>
+                    <StackPanel Classes="fld" Width="150" IsVisible="{Binding IsStatic}"><TextBlock Text="Gateway" Classes="muted small" /><TextBox Text="{Binding Gateway}" Watermark="203.0.113.9" /></StackPanel>
+                    <StackPanel Classes="fld" Width="150"><TextBlock Text="DNS" Classes="muted small" /><TextBox Text="{Binding Dns}" Watermark="1.1.1.1" /></StackPanel>
+                    <StackPanel Classes="fld" Width="150"><TextBlock Text="Note" Classes="muted small" /><TextBox Text="{Binding Note}" /></StackPanel>
+                    <CheckBox IsChecked="{Binding Nat}" Content="NAT" VerticalAlignment="Bottom" Margin="0,0,10,8" />
+                    <Button Classes="ghost" Content="✕ Remove" Padding="10,2" Command="{Binding RemoveCommand}" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+                  </WrapPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <TextBlock Text="{Binding DhcpNote}" Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding DhcpNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <!-- DHCP servers -->
+        <StackPanel Spacing="4" IsVisible="{Binding DevIsRouter}">
+          <WrapPanel>
+            <TextBlock Text="DHCP SERVER AND GATEWAY, PER VLAN" Classes="label" VerticalAlignment="Center" Margin="0,0,8,4" />
+            <ComboBox ItemsSource="{Binding UnroutedVlans}" SelectedItem="{Binding RouteVlanPick}" MinWidth="90" FontSize="12" PlaceholderText="VLAN" />
+            <Button Classes="ghost" Content="Route here" Command="{Binding RouteVlanHereCommand}" Padding="8,2" FontSize="12" Margin="8,0,0,4"
+                    ToolTip.Tip="Make this router the gateway (and DHCP server) of the chosen VLAN" />
+          </WrapPanel>
+
+          <ItemsControl ItemsSource="{Binding GatewayRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:VlanRow">
+                <Border Background="{StaticResource PanelAlt}" CornerRadius="8" Padding="10,6" Margin="0,0,0,6">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                    <WrapPanel>
+                      <StackPanel Classes="fld" Width="160"><TextBlock Text="Subnet" Classes="muted small" /><TextBox Text="{Binding Subnet}" /></StackPanel>
+                      <StackPanel Classes="fld" Width="140"><TextBlock Text="Gateway" Classes="muted small" /><TextBox Text="{Binding Gateway}" /></StackPanel>
+                      <CheckBox IsChecked="{Binding Dhcp}" Content="DHCP" VerticalAlignment="Bottom" Margin="0,0,10,8" />
+                      <StackPanel Classes="fld" Width="210"><TextBlock Text="Pool" Classes="muted small" /><TextBox Text="{Binding Pool}" Watermark="{Binding PoolHint}" /></StackPanel>
+                      <StackPanel Classes="fld" Width="80"><TextBlock Text="Lease" Classes="muted small" /><TextBox Text="{Binding LeaseTime}" Watermark="1d" /></StackPanel>
+                      <StackPanel Classes="fld" Width="140"><TextBlock Text="DNS for clients" Classes="muted small" /><TextBox Text="{Binding Dns}" Watermark="gateway" /></StackPanel>
+                      <StackPanel Classes="fld" Width="180"><TextBlock Text="Ports (untagged)" Classes="muted small" /><TextBox Text="{Binding Ports, UpdateSourceTrigger=LostFocus}" Watermark="e.g. ether4-8" /></StackPanel>
+                    </WrapPanel>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <!-- add a VLAN with its own subnet and DHCP pool -->
+          <Border Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="10,8" Margin="0,4,0,6">
+            <StackPanel Spacing="4">
+              <TextBlock Text="ADD A VLAN WITH ITS OWN SUBNET AND DHCP POOL" Classes="label" />
+              <WrapPanel>
+                <StackPanel Classes="fld" Width="70"><TextBlock Text="VLAN" Classes="muted small" /><TextBox Text="{Binding NewVlanId}" Watermark="20" /></StackPanel>
+                <StackPanel Classes="fld" Width="120"><TextBlock Text="Name" Classes="muted small" /><TextBox Text="{Binding NewVlanName}" Watermark="CCTV" /></StackPanel>
+                <StackPanel Classes="fld" Width="170"><TextBlock Text="Subnet" Classes="muted small" /><TextBox Text="{Binding NewVlanSubnet}" Watermark="{Binding NewVlanSubnetHint}" /></StackPanel>
+                <StackPanel Classes="fld" Width="210"><TextBlock Text="DHCP pool" Classes="muted small" /><TextBox Text="{Binding NewVlanPool}" Watermark="{Binding NewVlanPoolHint}" /></StackPanel>
+                <StackPanel Classes="fld" Width="160"><TextBlock Text="On ports" Classes="muted small" /><TextBox Text="{Binding NewVlanPorts}" Watermark="ether4-8, sfp1" /></StackPanel>
+                <CheckBox IsChecked="{Binding NewVlanTagged}" Content="Tagged" VerticalAlignment="Bottom" Margin="0,0,10,8" />
+                <CheckBox IsChecked="{Binding NewVlanFollow}" Content="Switches behind too" VerticalAlignment="Bottom" Margin="0,0,10,8" />
+                <Button Classes="accent" Content="Add VLAN" Command="{Binding AddVlanHereCommand}" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+              </WrapPanel>
+              <TextBlock Text="{Binding NewVlanHint}" Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding NewVlanHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
+</UserControl>

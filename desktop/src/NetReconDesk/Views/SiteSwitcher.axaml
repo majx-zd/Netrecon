@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:NetReconDesk.Controls"
+             x:Class="NetReconDesk.Views.SiteSwitcher">
+  <Border Background="{DynamicResource Tint}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" CornerRadius="8" Padding="12,4,5,4">
+    <StackPanel Orientation="Horizontal">
+      <c:LineIcon Data="{StaticResource IconSites}" Width="20" Height="20" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,10,0" />
+      <StackPanel x:Name="NameBlock" VerticalAlignment="Center" Margin="0,0,14,0">
+        <TextBlock Text="SITE" FontSize="9" LetterSpacing="1.5" Classes="muted" />
+        <TextBlock x:Name="SiteNameText" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Accent}" MaxWidth="190" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+      <Button x:Name="SwitchButton" Classes="accent" Padding="10,6" VerticalAlignment="Center" FontSize="12.5" Click="OnOpen" AutomationProperties.Name="Switch site">
+        <StackPanel Orientation="Horizontal" Spacing="7">
+          <TextBlock x:Name="ButtonText" Text="Switch site" />
+          <TextBlock Text="▾" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+  </Border>
+</UserControl>

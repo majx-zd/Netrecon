@@ -1,0 +1,64 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NetReconDesk.ViewModels"
+        xmlns:v="using:NetReconDesk.Views"
+        x:Class="NetReconDesk.Views.PortConfigWindow"
+        x:DataType="vm:RackViewModel"
+        Title="Port" Icon="/Assets/netrecon.ico"
+        Width="900" Height="570" MinWidth="600" MinHeight="360" WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="16,12">
+    <v:SiteSwitcher ClosesWindow="True" DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="0,0,0,10" />
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="10" Margin="0,10,0,0">
+      <Button Classes="ghost" Content="Device config (IPs, DHCP, WAN)…" Click="OnDeviceConfig" Padding="10,3" FontSize="12" />
+      <TextBlock Classes="muted small" VerticalAlignment="Center" TextWrapping="Wrap"
+                 Text="Changes apply at once. Click or double-click another port in the rack and this window follows it." />
+    </StackPanel>
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12,10" Margin="0,10,0,0">
+      <StackPanel Spacing="6">
+        <TextBlock Text="PORT SETTINGS" Classes="label" />
+          <WrapPanel IsVisible="{Binding HasPortEditor}" Orientation="Horizontal">
+            <TextBlock Text="VLAN plan" Classes="label" VerticalAlignment="Center" Margin="0,0,8,4" />
+            <ComboBox ItemsSource="{Binding PortModes}" SelectedItem="{Binding PortMode}" MinWidth="110" FontSize="12" Margin="0,0,8,4" />
+            <TextBlock Text="untagged / native" Classes="muted small" VerticalAlignment="Center" Margin="0,0,4,4" />
+            <ComboBox ItemsSource="{Binding PvidChoices}" SelectedItem="{Binding PortPvid}" MinWidth="80" FontSize="12" Margin="0,0,8,4"
+                      ToolTip.Tip="0 = none (trunk without native VLAN)" />
+            <TextBlock Text="tagged" Classes="muted small" VerticalAlignment="Center" Margin="0,0,4,4" />
+            <TextBox Text="{Binding PortTagged}" Watermark="all or 10,20,30-35" MinWidth="140" FontSize="12" Margin="0,0,8,4"
+                     ToolTip.Tip="Trunk only: &quot;all&quot; or a list like 10,20,30-35" />
+            <TextBlock Text="{Binding PortPlanHint}" Classes="muted small" VerticalAlignment="Center" Margin="0,0,0,4" />
+          </WrapPanel>
+          <WrapPanel IsVisible="{Binding HasPortEditor}" Orientation="Horizontal">
+            <TextBlock Text="Host on port" Classes="label" VerticalAlignment="Center" Margin="0,0,8,4" />
+            <ComboBox ItemsSource="{Binding HostModes}" SelectedItem="{Binding HostMode}" MinWidth="110" FontSize="12" Margin="0,0,8,4"
+                      ToolTip.Tip="Simulate a PC / phone / camera plugged in here: it gets an address from the simulated DHCP server of its VLAN, or uses a static IP" />
+            <TextBox Text="{Binding HostName}" Watermark="name, e.g. PC reception" MinWidth="150" FontSize="12" Margin="0,0,8,4" IsVisible="{Binding HasHost}" />
+            <TextBox Text="{Binding HostIp}" Watermark="192.168.10.50" MinWidth="120" FontSize="12" Margin="0,0,8,4" IsVisible="{Binding HostIsStatic}" />
+            <TextBlock Text="must be in VLAN" Classes="muted small" VerticalAlignment="Center" Margin="0,0,4,4" IsVisible="{Binding HasHost}" />
+            <ComboBox ItemsSource="{Binding HostVlanChoices}" SelectedItem="{Binding HostExpectText}" MinWidth="110" FontSize="12" Margin="0,0,8,4" IsVisible="{Binding HasHost}"
+                      ToolTip.Tip="Set it and plugging the host into a port of another VLAN is flagged as a mistake." />
+            <TextBlock Text="{Binding HostResult}" Foreground="{Binding HostResultBrush}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,4" />
+          </WrapPanel>
+          <WrapPanel IsVisible="{Binding HasPoeOut}" Orientation="Horizontal">
+            <CheckBox IsChecked="{Binding PortPoeOn}" Content="PoE out" FontSize="12" Margin="0,0,10,4"
+                      ToolTip.Tip="Untick to turn PoE off on this port (RouterOS poe-out=off, Cisco power inline never). A camera / AP that runs on PoE here loses power in the simulation." />
+            <TextBlock Text="{Binding PoeHint}" Classes="muted small" VerticalAlignment="Center" Margin="0,0,0,4" />
+          </WrapPanel>
+
+      </StackPanel>
+    </Border>
+    <ScrollViewer>
+      <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12,10">
+        <ItemsControl ItemsSource="{Binding PortInfo}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:DevInfoItem">
+              <Grid ColumnDefinitions="100,*" Margin="0,2">
+                <TextBlock Text="{Binding Label}" Classes="muted small" VerticalAlignment="Top" />
+                <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{Binding Brush}" FontSize="12.5" TextWrapping="Wrap" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

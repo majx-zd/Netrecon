@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetRecon.UI.ViewModels"
+             xmlns:svc="using:NetRecon.UI.Services"
+             xmlns:c="using:NetRecon.UI.Controls"
+             xmlns:local="using:NetRecon.UI.Views"
+             x:Class="NetRecon.UI.Views.SitesView"
+             x:DataType="vm:SitesViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="0,6,0,16">
+      <c:TilePanel Title="Customers / sites" Icon="{StaticResource IconSites}">
+        <c:TilePanel.HeaderRight>
+          <Button Classes="accent" Content="+ Add site" Padding="12,3" MinHeight="34" FontSize="13" Command="{Binding StartAddCommand}" />
+        </c:TilePanel.HeaderRight>
+        <StackPanel Spacing="8">
+          <Border Background="#14FFFFFF" Padding="10" IsVisible="{Binding Adding}" BorderBrush="{StaticResource Accent}" BorderThickness="1" CornerRadius="8">
+            <StackPanel Spacing="8">
+              <TextBlock Text="New site" FontWeight="SemiBold" />
+              <TextBox Text="{Binding NewSiteName}" Watermark="Customer or site name, e.g. main-office">
+                <TextBox.KeyBindings>
+                  <KeyBinding Gesture="Enter" Command="{Binding AddSiteCommand}" />
+                </TextBox.KeyBindings>
+              </TextBox>
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <Button Classes="ghost" Content="Cancel" Command="{Binding CancelAddCommand}" />
+                <Button Classes="accent" Content="Create and open" Command="{Binding AddSiteCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <TextBox Text="{Binding Filter}" Watermark="Filter sites…" />
+          <TextBlock Text="Tap a site to work on it: Overview, Devices, Security, Rack and Monitoring all follow the active site." Classes="muted small" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding Sites}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SiteVm">
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,8" Margin="0,0,0,6"
+                        Command="{Binding $parent[local:SitesView].((vm:SitesViewModel)DataContext).PickCommand}" CommandParameter="{Binding}">
+                  <Grid ColumnDefinitions="*,70,Auto">
+                    <StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
+                        <Border Background="#2E7D32" CornerRadius="3" Padding="5,0" VerticalAlignment="Center" IsVisible="{Binding IsCurrent}">
+                          <TextBlock Text="ACTIVE" FontSize="9.5" FontWeight="Bold" Foreground="White" />
+                        </Border>
+                      </StackPanel>
+                      <TextBlock Classes="muted small" TextWrapping="Wrap"><Run Text="{Binding ScanCount}" /><Run Text=" scans · " /><Run Text="{Binding LastText}" /></TextBlock>
+                    </StackPanel>
+                    <c:SparkChart Grid.Column="1" Values="{Binding ScoreHistory}" MinValue="0" MaxValue="100" Height="28" Margin="6,0" IsVisible="{Binding HasHistory}" LineColor="#4FC3F7" />
+                    <Border Grid.Column="2" Classes="chip" VerticalAlignment="Center"><TextBlock Text="{Binding GradeText}" FontSize="12" FontWeight="SemiBold" /></Border>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{Binding Status}" Classes="muted small" TextWrapping="Wrap" />
+        </StackPanel>
+      </c:TilePanel>
+
+      <c:TilePanel Title="{Binding SelectedSite.Name, FallbackValue='Scans'}" Icon="{StaticResource IconClock}" IsVisible="{Binding SelectedSite, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="8">
+          <WrapPanel>
+            <Button Classes="accent" Content="Scan this site" Command="{Binding ScanSiteCommand}" Margin="0,0,8,6" />
+            <Button Classes="ghost" Content="Plan its rack" Command="{Binding PlanRackCommand}" Margin="0,0,8,6" />
+          </WrapPanel>
+          <TextBlock IsVisible="{Binding !SelectedSite.HasScans, FallbackValue=False}" Classes="muted" TextWrapping="Wrap"
+                     Text="No scans for this site yet. It is active, so every page works on it: scan it from its Wi-Fi, or plan its rack and VLANs before you go on site." />
+          <ItemsControl ItemsSource="{Binding SelectedSite.Scans, FallbackValue={x:Null}}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="svc:ScanSummary">
+                <Border Background="{StaticResource PanelAlt}" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                  <StackPanel Spacing="6">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding ScoreText}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding When}" FontWeight="SemiBold" />
+                    </DockPanel>
+                    <TextBlock Classes="muted small"><Run Text="{Binding Profile}" /><Run Text=" · " /><Run Text="{Binding Hosts}" /><Run Text=" devices · " /><Run Text="{Binding Findings}" /><Run Text=" findings" /></TextBlock>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Button Classes="accent" Content="Open" Padding="12,2" MinHeight="34"
+                              Command="{Binding $parent[local:SitesView].((vm:SitesViewModel)DataContext).LoadCommand}" CommandParameter="{Binding}" />
+                      <Button Classes="ghost" Content="Report" Padding="12,2" MinHeight="34"
+                              Command="{Binding $parent[local:SitesView].((vm:SitesViewModel)DataContext).OpenReportCommand}" CommandParameter="{Binding}" />
+                      <Button Classes="ghost" Padding="10,2" MinHeight="34">
+                        <c:LineIcon Data="{StaticResource IconTrash}" Width="14" Height="14" Foreground="#EF5350" />
+                        <Button.Flyout>
+                          <Flyout>
+                            <StackPanel Spacing="8" Width="220">
+                              <TextBlock Text="Delete this scan?" TextWrapping="Wrap" />
+                              <Button Classes="danger" Content="Delete" HorizontalAlignment="Right"
+                                      Command="{Binding $parent[local:SitesView].((vm:SitesViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}" />
+                            </StackPanel>
+                          </Flyout>
+                        </Button.Flyout>
+                      </Button>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </c:TilePanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

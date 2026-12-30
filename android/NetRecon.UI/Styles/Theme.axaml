@@ -1,0 +1,49 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- NetRecon palette (same family as HomelabDesk / ProxmoxDesk) -->
+  <Color x:Key="WindowBgColor">#15181D</Color>
+  <Color x:Key="PanelColor">#1C2027</Color>
+  <Color x:Key="PanelAltColor">#22272F</Color>
+  <Color x:Key="PanelBorderColor">#2A2F38</Color>
+  <Color x:Key="TextColor">#E6E9EF</Color>
+  <Color x:Key="MutedColor">#8A93A3</Color>
+  <Color x:Key="AccentColor">#FF8A1E</Color>
+  <Color x:Key="AccentDimColor">#4DFF8A1E</Color>
+
+  <SolidColorBrush x:Key="WindowBg" Color="{StaticResource WindowBgColor}" />
+  <SolidColorBrush x:Key="Panel" Color="{StaticResource PanelColor}" />
+  <SolidColorBrush x:Key="PanelAlt" Color="{StaticResource PanelAltColor}" />
+  <SolidColorBrush x:Key="PanelBorder" Color="{StaticResource PanelBorderColor}" />
+  <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
+  <SolidColorBrush x:Key="Muted" Color="{StaticResource MutedColor}" />
+  <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}" />
+  <SolidColorBrush x:Key="AccentDim" Color="{StaticResource AccentDimColor}" />
+
+  <!-- chart colours -->
+  <SolidColorBrush x:Key="ChartBlue" Color="#4FC3F7" />
+  <SolidColorBrush x:Key="ChartGreen" Color="#81C784" />
+  <SolidColorBrush x:Key="ChartPurple" Color="#BA68C8" />
+  <SolidColorBrush x:Key="ChartYellow" Color="#FFD54F" />
+  <SolidColorBrush x:Key="ChartRed" Color="#EF5350" />
+
+  <!-- severity -->
+  <SolidColorBrush x:Key="SevCritical" Color="#EF5350" />
+  <SolidColorBrush x:Key="SevHigh" Color="#FF8A1E" />
+  <SolidColorBrush x:Key="SevMedium" Color="#FFD54F" />
+  <SolidColorBrush x:Key="SevLow" Color="#4FC3F7" />
+  <SolidColorBrush x:Key="SevInfo" Color="#8A93A3" />
+
+  <!-- terminal: One Dark on #0E1116 -->
+  <SolidColorBrush x:Key="TermBg" Color="#0E1116" />
+  <SolidColorBrush x:Key="TermFg" Color="#ABB2BF" />
+  <SolidColorBrush x:Key="TermRed" Color="#E06C75" />
+  <SolidColorBrush x:Key="TermGreen" Color="#98C379" />
+  <SolidColorBrush x:Key="TermYellow" Color="#E5C07B" />
+  <SolidColorBrush x:Key="TermBlue" Color="#61AFEF" />
+  <SolidColorBrush x:Key="TermMagenta" Color="#C678DD" />
+  <SolidColorBrush x:Key="TermCyan" Color="#56B6C2" />
+  <SolidColorBrush x:Key="TermDim" Color="#5C6370" />
+
+  <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, DejaVu Sans Mono, monospace</FontFamily>
+  <CornerRadius x:Key="TileRadius">10</CornerRadius>
+</ResourceDictionary>

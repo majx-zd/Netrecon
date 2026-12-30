@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:NetRecon.UI.Controls"
+             x:Class="NetRecon.UI.Views.NoScan">
+  <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" Margin="30">
+    <c:LineIcon Data="{StaticResource IconScan}" Width="48" Height="48" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" />
+    <TextBlock Text="No scan yet" FontSize="18" HorizontalAlignment="Center" />
+    <TextBlock Text="Run a scan from the Scan tab, or open an older one from the history (top right)." Classes="muted" TextWrapping="Wrap" TextAlignment="Center" />
+  </StackPanel>
+</UserControl>

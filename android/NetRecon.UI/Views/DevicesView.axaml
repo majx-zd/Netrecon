@@ -1,0 +1,177 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetRecon.UI.ViewModels"
+             xmlns:v="using:NetRecon.UI.Views"
+             xmlns:c="using:NetRecon.UI.Controls"
+             x:Class="NetRecon.UI.Views.DevicesView"
+             x:DataType="vm:DevicesViewModel">
+  <Panel>
+    <v:NoScan IsVisible="{Binding !HasScan}" />
+    <!-- list -->
+    <DockPanel IsVisible="{Binding HasScan}">
+      <StackPanel DockPanel.Dock="Top" Margin="10,8,10,2" Spacing="6" IsVisible="{Binding !ShowDetail}">
+        <TextBox Text="{Binding Search}" Watermark="Search IP, name, vendor, port, title..." />
+        <DockPanel>
+          <ToggleButton DockPanel.Dock="Right" Classes="chip" IsChecked="{Binding OnlyFindings}" Content="With findings" />
+          <ComboBox DockPanel.Dock="Right" ItemsSource="{x:Static vm:DevicesViewModel.GroupByOptions}" SelectedItem="{Binding GroupBy}" Margin="0,0,8,0" MinWidth="130" />
+          <TextBlock Text="{Binding CountText}" Classes="muted" VerticalAlignment="Center" />
+        </DockPanel>
+      </StackPanel>
+      <ScrollViewer IsVisible="{Binding !ShowDetail}">
+        <ItemsControl ItemsSource="{Binding Groups}" Margin="0,0,0,10">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:DeviceGroup">
+              <StackPanel>
+                <Button Classes="ghost" IsVisible="{Binding HasHeader}" Command="{Binding ToggleCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Margin="10,8,10,2" Padding="10,4" BorderThickness="0" Background="Transparent">
+                  <TextBlock FontWeight="SemiBold"><Run Text="{Binding Arrow}" Foreground="{StaticResource Accent}" /><Run Text="  " /><Run Text="{Binding Header}" /><Run Text="   " /><Run Text="{Binding CountText}" Foreground="{StaticResource Muted}" /></TextBlock>
+                </Button>
+                <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding Expanded}">
+                  <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:HostRow">
+            <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="0" Margin="10,3" CornerRadius="10"
+                    Background="{StaticResource Panel}" BorderThickness="0"
+                    Command="{Binding $parent[v:DevicesView].((vm:DevicesViewModel)DataContext).OpenRowCommand}" CommandParameter="{Binding}">
+            <Grid ColumnDefinitions="48,*,Auto" Margin="10,10">
+              <c:DeviceIconView Glyph="{Binding Glyph}" Width="40" Height="40" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Spacing="1">
+                <TextBlock Text="{Binding H.DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Line2}" Classes="muted small" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Line3}" Classes="muted small" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasLine3}" />
+              </StackPanel>
+              <Border Grid.Column="2" IsVisible="{Binding HasScore}" CornerRadius="14" MinWidth="40" Height="28" Padding="8,0"
+                      BorderBrush="{Binding ScoreBrush}" BorderThickness="2" VerticalAlignment="Center">
+                <TextBlock Text="{Binding ScoreText}" Foreground="{Binding ScoreBrush}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+            </Grid>
+            </Button>
+          </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- detail -->
+    <DockPanel IsVisible="{Binding ShowDetail}">
+      <Border DockPanel.Dock="Top" Background="{StaticResource WindowBg}" Padding="4,4,10,4">
+        <DockPanel>
+          <Button DockPanel.Dock="Left" Classes="icon" Command="{Binding BackCommand}">
+            <TextBlock Text="‹" FontSize="28" Margin="0,-8,0,0" />
+          </Button>
+          <TextBlock Text="Devices" Classes="muted" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+      <ScrollViewer>
+        <StackPanel Margin="0,0,0,16">
+          <c:TilePanel>
+            <Grid ColumnDefinitions="56,*,Auto">
+              <c:DeviceIconView Glyph="{Binding Selected.Glyph, FallbackValue=''}" Width="52" Height="52" />
+              <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
+                <SelectableTextBlock Text="{Binding Selected.H.DisplayName, FallbackValue=''}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Selected.Line2, FallbackValue=''}" Classes="muted" TextWrapping="Wrap" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" Text="{Binding DetailScore}" Foreground="{Binding DetailScoreBrush}" FontSize="28" FontWeight="Bold" VerticalAlignment="Center" />
+            </Grid>
+          </c:TilePanel>
+          <Grid ColumnDefinitions="*,*,1.6*" Margin="10,0">
+            <Button Content="Copy IP" Command="{Binding CopyIpCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,4,0" />
+            <Button Grid.Column="1" Command="{Binding PingCommand}" IsVisible="{Binding !PingRunning}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="2,0">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <c:LineIcon Data="{StaticResource IconPing}" Width="14" Height="14" />
+                <TextBlock Text="Ping" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="1" Content="Stop" Command="{Binding StopPingCommand}" IsVisible="{Binding PingRunning}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="2,0" />
+            <Button Grid.Column="2" Classes="accent" Content="Audit this device" Command="{Binding AuditDeviceCommand}" IsEnabled="{Binding !Auditing}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="4,0,0,0" />
+          </Grid>
+          <Grid ColumnDefinitions="*,*" Margin="10,6,10,0">
+            <Button Command="{Binding OpenBrowserCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,4,0">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <c:LineIcon Data="{StaticResource IconExternal}" Width="14" Height="14" />
+                <TextBlock Text="Open in browser" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="1" Command="{Binding SshCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="4,0,0,0">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <c:LineIcon Data="{StaticResource IconTerminal}" Width="14" Height="14" />
+                <TextBlock Text="SSH" />
+              </StackPanel>
+            </Button>
+          </Grid>
+          <TextBlock Text="{Binding BrowserUrl}" Classes="muted small" Margin="16,2,16,0" />
+          <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="12,10" Margin="10,8,10,0" IsVisible="{Binding HasPing}">
+            <StackPanel Spacing="6">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="link" Content="Ping again" FontSize="12.5" Command="{Binding PingCommand}" IsVisible="{Binding !PingRunning}" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <c:LineIcon Data="{StaticResource IconPing}" Width="16" Height="16" Foreground="{StaticResource Accent}" />
+                  <TextBlock Text="Ping" FontWeight="SemiBold" />
+                </StackPanel>
+              </DockPanel>
+              <TextBlock Text="{Binding PingSummary}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="13" Foreground="{Binding PingBrush}" />
+              <ItemsControl ItemsSource="{Binding PingHops}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PingHopVm">
+                    <Grid ColumnDefinitions="34,110,*" Margin="0,1">
+                      <TextBlock Text="{Binding Seq}" Classes="muted small" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="12.5" Foreground="{Binding Brush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <ProgressBar Grid.Column="2" Minimum="0" Maximum="1" Value="{Binding Bar}" Height="6" MinWidth="0" VerticalAlignment="Center" Foreground="{Binding Brush}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <TextBlock Text="{Binding AuditStatus}" Classes="muted" TextWrapping="Wrap" Margin="16,6" IsVisible="{Binding AuditStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+          <c:TilePanel Title="Findings" Icon="{StaticResource IconSecurity}">
+            <Panel>
+              <TextBlock Text="No findings for this device." Classes="muted" IsVisible="{Binding !DetailFindings.Count}" />
+              <ItemsControl ItemsSource="{Binding DetailFindings}" ItemTemplate="{StaticResource FindingCard}" />
+            </Panel>
+          </c:TilePanel>
+
+          <c:TilePanel Title="Open ports" Icon="{StaticResource IconPort}">
+            <Panel>
+              <TextBlock Text="No open TCP ports found." Classes="muted" IsVisible="{Binding !Ports.Count}" />
+              <ItemsControl ItemsSource="{Binding Ports}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PortRow">
+                    <Border Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="10,6" Margin="0,0,0,5">
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right" Classes="link" Content="Open ↗" IsVisible="{Binding IsWeb}"
+                                Command="{Binding $parent[ItemsControl].((vm:DevicesViewModel)DataContext).OpenPortCommand}" CommandParameter="{Binding}" />
+                        <StackPanel>
+                          <TextBlock Text="{Binding Head}" FontWeight="SemiBold" FontFamily="{StaticResource MonoFont}" />
+                          <TextBlock Text="{Binding P.Detail}" Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
+                        </StackPanel>
+                      </DockPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Panel>
+          </c:TilePanel>
+
+          <c:TilePanel Title="Details" Icon="{StaticResource IconTag}">
+            <ItemsControl ItemsSource="{Binding Facts}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:KeyValue">
+                  <StackPanel Margin="0,3">
+                    <TextBlock Text="{Binding Key}" Classes="muted small" />
+                    <SelectableTextBlock Text="{Binding Value}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </c:TilePanel>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Panel>
+</UserControl>

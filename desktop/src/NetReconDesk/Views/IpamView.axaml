@@ -1,0 +1,208 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             x:Class="NetReconDesk.Views.IpamView"
+             x:DataType="vm:IpamViewModel" x:Name="Root">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Error}" Foreground="{DynamicResource SevCritical}" TextWrapping="Wrap" Margin="6,0,6,8"
+               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <Panel>
+      <StackPanel IsVisible="{Binding IsEmpty}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
+        <c:LineIcon Data="{StaticResource IconIpam}" Width="34" Height="34" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" />
+        <TextBlock Text="No subnets yet" HorizontalAlignment="Center" />
+        <TextBlock Text="Scan this site, or read its router under Vendor logins. Every subnet found shows up here with its used and free addresses." Classes="muted small" TextWrapping="Wrap" MaxWidth="380" TextAlignment="Center" />
+        <Button Classes="accent" Content="Open Scan" Command="{Binding OpenScanCommand}" HorizontalAlignment="Center" />
+      </StackPanel>
+
+      <Grid ColumnDefinitions="250,*,280" IsVisible="{Binding !IsEmpty}">
+        <!-- subnets -->
+        <c:TilePanel Title="Subnets" Icon="{StaticResource IconNetwork}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Totals}" Classes="muted small" Margin="0,0,0,8" />
+            <ListBox Classes="plain" ItemsSource="{Binding Subnets}" SelectedItem="{Binding Subnet}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SubnetRow">
+                  <StackPanel Spacing="4" Margin="0,2">
+                    <DockPanel>
+                      <Border DockPanel.Dock="Right" CornerRadius="4" Padding="5,1" VerticalAlignment="Center" Background="{Binding BadgeBrush}" IsVisible="{Binding HasBadge}">
+                        <TextBlock Text="{Binding BadgeText}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" />
+                      </Border>
+                      <TextBlock Text="{Binding S.Cidr}" FontWeight="SemiBold" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding Sub}" Classes="muted small" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasSub}" />
+                    <c:IpStrip Subnet="{Binding S}" Height="17" />
+                    <TextBlock Text="{Binding Counts}" Classes="muted small" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </c:TilePanel>
+
+        <!-- map -->
+        <Grid Grid.Column="1" RowDefinitions="*,200">
+          <c:TilePanel>
+            <DockPanel>
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                <StackPanel DockPanel.Dock="Right" Width="210" Spacing="3">
+                  <TextBox Text="{Binding Search}" Watermark="Find IP, name, MAC, note…">
+                    <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding NextHitCommand}" /></TextBox.KeyBindings>
+                  </TextBox>
+                  <TextBlock Text="{Binding SearchText}" Classes="muted small" IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Spacing="3" Margin="0,0,12,0">
+                  <TextBlock Text="{Binding SubnetTitle}" Classes="h2" />
+                </StackPanel>
+              </DockPanel>
+              <TextBlock DockPanel.Dock="Top" Text="{Binding SubnetInfo}" Classes="muted small" TextWrapping="Wrap" Margin="0,0,0,3" />
+              <TextBlock DockPanel.Dock="Top" Text="{Binding PoolText}" Classes="small" TextWrapping="Wrap" Margin="0,0,0,6" />
+              <Border DockPanel.Dock="Top" Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10,6" Margin="0,0,0,8"
+                      IsVisible="{Binding SweepNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding SweepNote}" Classes="muted small" TextWrapping="Wrap" />
+              </Border>
+              <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                <ComboBox ItemsSource="{Binding Blocks}" SelectedItem="{Binding Block}" IsVisible="{Binding HasBlocks}" MinWidth="260" Margin="0,0,14,6">
+                  <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IpBlock"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,14,6" IsVisible="{Binding NextFree, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <TextBlock Text="Next free outside DHCP" Classes="muted small" VerticalAlignment="Center" />
+                  <Button Classes="link" Content="{Binding NextFree}" Command="{Binding ShowNextFreeCommand}" VerticalAlignment="Center"
+                          ToolTip.Tip="First address that nothing answered on, outside the DHCP range and without a note. A device that is switched off can still own it, so ping it before you use it." />
+                </StackPanel>
+              </WrapPanel>
+              <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <WrapPanel.Styles>
+                  <Style Selector="StackPanel"><Setter Property="Orientation" Value="Horizontal" /><Setter Property="Spacing" Value="6" /><Setter Property="Margin" Value="0,0,14,4" /></Style>
+                  <Style Selector="StackPanel > Border"><Setter Property="Width" Value="14" /><Setter Property="Height" Value="14" /><Setter Property="CornerRadius" Value="3" /></Style>
+                  <Style Selector="TextBlock"><Setter Property="FontSize" Value="11.5" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+                </WrapPanel.Styles>
+                <StackPanel><Border Background="{DynamicResource ChartBlue}" /><TextBlock Text="Used" /></StackPanel>
+                <StackPanel><Border Background="{DynamicResource Accent}" /><TextBlock Text="Gateway" /></StackPanel>
+                <StackPanel ToolTip.Tip="Did not answer in this scan, but it is leased or reserved on the router, or a device had it in the last 30 days"><Border BorderBrush="{DynamicResource ChartPurple}" BorderThickness="1.5" /><TextBlock Text="Held (no answer)" /></StackPanel>
+                <StackPanel><Border Background="{DynamicResource PanelBorder}" /><TextBlock Text="Free" /></StackPanel>
+                <StackPanel><Border Background="{DynamicResource ChartRed}" /><TextBlock Text="! Conflict" /></StackPanel>
+                <StackPanel><Border BorderBrush="{DynamicResource SevMedium}" BorderThickness="2" /><TextBlock Text="! Check" /></StackPanel>
+                <StackPanel><Border Background="{DynamicResource ChartTeal}" Height="3" VerticalAlignment="Center" /><TextBlock Text="DHCP range" /></StackPanel>
+                <StackPanel><Polygon Points="0,0 9,0 9,9" Fill="{DynamicResource TextBrush}" VerticalAlignment="Center" /><TextBlock Text="Note" /></StackPanel>
+              </WrapPanel>
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <c:IpMap Page="{Binding Page}" Selected="{Binding Selected}" Margin="2,2,14,2" VerticalAlignment="Top" AutomationProperties.Name="IP address map">
+                  <c:IpMap.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="Copy IP" Command="{Binding CopyIpCommand}" />
+                      <MenuItem Header="Copy MAC" Command="{Binding CopyMacCommand}" />
+                    </ContextMenu>
+                  </c:IpMap.ContextMenu>
+                </c:IpMap>
+              </ScrollViewer>
+            </DockPanel>
+          </c:TilePanel>
+
+          <c:TilePanel Grid.Row="1" Padding="14,6,14,10">
+            <TabControl Padding="0,6,0,0">
+              <TabItem Header="{Binding ProblemsHeader}" FontSize="13.5">
+                <Panel>
+                  <TextBlock Text="No conflicts found in this scan." Classes="muted" IsVisible="{Binding NoProblems}" />
+                  <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding Problems}" Margin="0,0,12,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:IpProblemVm">
+                          <Button Background="Transparent" Padding="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Cursor="Hand"
+                                  Command="{Binding #Root.((vm:IpamViewModel)DataContext).ShowProblemCommand}" CommandParameter="{Binding}">
+                            <Grid ColumnDefinitions="76,*">
+                              <Border CornerRadius="4" Padding="5,1" VerticalAlignment="Top" HorizontalAlignment="Left" Background="{Binding Brush}" Margin="0,1,0,0">
+                                <TextBlock Text="{Binding Tag}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" />
+                              </Border>
+                              <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Text="{Binding P.Title}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding P.Detail}" Classes="muted small" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding P.Fix}" Classes="small" TextWrapping="Wrap" />
+                              </StackPanel>
+                            </Grid>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </Panel>
+              </TabItem>
+              <TabItem Header="{Binding NotesHeader}" FontSize="13.5">
+                <Panel>
+                  <TextBlock Text="No notes yet. Click an address and write one on the right." Classes="muted" IsVisible="{Binding NoNotes}" />
+                  <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding NoteList}" Margin="0,0,12,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:IpNoteVm">
+                          <Button Background="Transparent" Padding="4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Cursor="Hand"
+                                  Command="{Binding #Root.((vm:IpamViewModel)DataContext).ShowNoteCommand}" CommandParameter="{Binding}">
+                            <Grid ColumnDefinitions="120,*,Auto">
+                              <TextBlock Text="{Binding Address}" FontWeight="SemiBold" FontSize="13" />
+                              <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="2" Text="{Binding Changed}" Classes="muted small" Margin="12,0,0,0" />
+                            </Grid>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </Panel>
+              </TabItem>
+            </TabControl>
+          </c:TilePanel>
+        </Grid>
+
+        <!-- selected address, DHCP range -->
+        <Grid Grid.Column="2" RowDefinitions="*,Auto">
+          <c:TilePanel Title="Address" Icon="{StaticResource IconTag}">
+            <Panel>
+              <TextBlock Text="Click an address in the map." Classes="muted" IsVisible="{Binding !HasSelection}" TextWrapping="Wrap" />
+              <ScrollViewer IsVisible="{Binding HasSelection}">
+                <StackPanel Spacing="8" Margin="0,0,12,0">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="link" Content="Copy" FontSize="12" Command="{Binding CopyIpCommand}" />
+                    <SelectableTextBlock Text="{Binding SelIp}" FontSize="19" FontWeight="SemiBold" />
+                  </DockPanel>
+                  <TextBlock Text="{Binding SelState}" Classes="muted" TextWrapping="Wrap" />
+                  <SelectableTextBlock Text="{Binding SelName}" TextWrapping="Wrap" FontWeight="SemiBold" IsVisible="{Binding SelName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <SelectableTextBlock Text="{Binding SelWhat}" TextWrapping="Wrap" FontSize="12.5" IsVisible="{Binding SelWhat, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <SelectableTextBlock Text="{Binding SelMac}" Classes="mono" FontSize="12.5" IsVisible="{Binding SelMac, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <SelectableTextBlock Text="{Binding SelFacts}" Classes="muted" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding SelFacts, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <ItemsControl ItemsSource="{Binding SelProblems}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:IpProblemVm">
+                        <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10,8" Margin="0,0,0,6" BorderThickness="3,0,0,0" BorderBrush="{Binding Brush}">
+                          <StackPanel Spacing="3">
+                            <TextBlock Text="{Binding P.Title}" FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap" />
+                            <SelectableTextBlock Text="{Binding P.Detail}" Classes="muted" FontSize="11.5" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding P.Fix}" Classes="small" TextWrapping="Wrap" />
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding NoteState}" Classes="muted small" />
+                    <TextBlock Text="Note" Classes="label" />
+                  </DockPanel>
+                  <TextBox x:Name="NoteBox" Text="{Binding Note}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" MaxHeight="220" Watermark="Who uses it, what it is for…" />
+                </StackPanel>
+              </ScrollViewer>
+            </Panel>
+          </c:TilePanel>
+          <c:TilePanel Grid.Row="1" Title="DHCP range" Icon="{StaticResource IconSettings}">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Comes from MikroTik, UniFi and Omada logins. For other routers type it here. It only marks the map, the router is not changed." />
+              <TextBox Text="{Binding PoolEdit}" Watermark="192.168.1.100-192.168.1.199" />
+              <TextBlock Text="{Binding PoolError}" Foreground="{DynamicResource SevCritical}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding PoolError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <WrapPanel>
+                <Button Classes="ghost" Content="Use this range" Command="{Binding SavePoolCommand}" Margin="0,0,10,0" ToolTip.Tip="Leave the box empty to go back to the range from the router login" />
+                <Button Classes="link" Content="Vendor logins" Command="{Binding OpenVendorsCommand}" VerticalAlignment="Center" />
+              </WrapPanel>
+            </StackPanel>
+          </c:TilePanel>
+        </Grid>
+      </Grid>
+    </Panel>
+  </DockPanel>
+</UserControl>

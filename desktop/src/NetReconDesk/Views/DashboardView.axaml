@@ -1,0 +1,206 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             x:Class="NetReconDesk.Views.DashboardView"
+             x:DataType="vm:DashboardViewModel">
+  <Panel>
+    <!-- first start -->
+    <StackPanel IsVisible="{Binding NoSites}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+      <c:LineIcon Data="{StaticResource IconDashboard}" Width="56" Height="56" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
+      <TextBlock Text="No sites yet" Classes="h2" HorizontalAlignment="Center" />
+      <TextBlock Text="Scan a network or add a site, and its status shows up here." Classes="muted" HorizontalAlignment="Center" />
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,6,0,0">
+        <Button Classes="accent" Content="Scan a network" Command="{Binding GoScanCommand}" />
+        <Button Classes="ghost" Content="Add a site" Command="{Binding GoSitesCommand}" />
+      </StackPanel>
+    </StackPanel>
+    <TextBlock Text="{Binding Error}" Classes="muted" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Top" />
+
+    <Grid IsVisible="{Binding HasSites}" RowDefinitions="Auto,Auto,*">
+      <Grid ColumnDefinitions="*,1.7*,*,*">
+        <c:TilePanel Title="Devices" Icon="{StaticResource IconDevices}" c:Click.Command="{Binding GoDevicesCommand}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="{Binding Devices}" Classes="big" />
+            <c:HBar Value="{Binding Online}" Maximum="{Binding Devices}" Fill="{DynamicResource ChartGreen}" Height="9" />
+            <Button Classes="hit" Command="{Binding GoDevicesCommand}" ToolTip.Tip="{Binding OnlineTip}"><Grid ColumnDefinitions="Auto,*,Auto">
+              <Ellipse Width="9" Height="9" Fill="{DynamicResource ChartGreen}" Margin="0,0,8,0" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="Online" Classes="small" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" x:Name="OnlineCount" Text="{Binding Online}" FontWeight="SemiBold" />
+            </Grid></Button>
+            <Button Classes="hit" Command="{Binding GoOfflineCommand}" ToolTip.Tip="{Binding OfflineTip}"><Grid ColumnDefinitions="Auto,*,Auto">
+              <Ellipse Width="9" Height="9" Fill="{DynamicResource Muted}" Margin="0,0,8,0" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="Offline" Classes="small" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" x:Name="OfflineCount" Text="{Binding Offline}" FontWeight="SemiBold" />
+            </Grid></Button>
+            <TextBlock Text="at each site's last scan" Classes="muted small" TextWrapping="Wrap" />
+          </StackPanel>
+        </c:TilePanel>
+
+        <c:TilePanel Grid.Column="1" Title="Security" Icon="{StaticResource IconSecurity}" c:Click.Command="{Binding GoSecurityCommand}">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="Auto,*">
+              <c:ScoreGauge Value="{Binding Score}" Grade="{Binding Grade}" Width="110" Height="110" Margin="0,0,14,0" ToolTip.Tip="{Binding SecurityTip}" />
+              <ItemsControl Grid.Column="1" ItemsSource="{Binding Severities}" VerticalAlignment="Center">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DashSeverityVm">
+                    <Button Classes="hit" Command="{Binding OpenCommand}" ToolTip.Tip="{Binding Tip}" Padding="5,4" Margin="-5,0"><Grid ColumnDefinitions="58,*,38">
+                      <TextBlock Text="{Binding Bar.Label}" Classes="small" VerticalAlignment="Center" />
+                      <c:HBar Grid.Column="1" Value="{Binding Bar.Count}" Maximum="{Binding Bar.Max}" Fill="{Binding Bar.Brush}" Height="9" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding Bar.Count}" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid></Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
+            <Button Classes="hit" Command="{Binding GoWorstCommand}" ToolTip.Tip="{Binding WorstTip}">
+              <TextBlock Text="{Binding ScoreText}" Classes="muted small" TextWrapping="Wrap" />
+            </Button>
+          </StackPanel>
+        </c:TilePanel>
+
+        <c:TilePanel Grid.Column="2" Title="Ports up" Icon="{StaticResource IconPort}" c:Click.Command="{Binding GoPortsCommand}" ToolTip.Tip="{Binding PortsTip}">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasPorts}">
+              <TextBlock Text="{Binding PortsUp}" Classes="big" />
+              <TextBlock Text="{Binding PortsTotal, StringFormat='of {0}'}" Classes="muted" FontSize="15" VerticalAlignment="Bottom" Margin="0,0,0,5" />
+            </StackPanel>
+            <TextBlock Text="–" Classes="big" IsVisible="{Binding !HasPorts}" />
+            <c:HBar Value="{Binding PortsUp}" Maximum="{Binding PortsTotal}" Fill="{DynamicResource ChartBlue}" Height="9" />
+            <TextBlock Text="{Binding PortsPercent}" Classes="small" IsVisible="{Binding HasPorts}" />
+            <TextBlock Text="{Binding PortsNote}" Classes="muted small" TextWrapping="Wrap" />
+          </StackPanel>
+        </c:TilePanel>
+
+        <c:TilePanel Grid.Column="3" Title="Since the last scan" Icon="{StaticResource IconAlert}" c:Click.Command="{Binding GoChangesCommand}">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,*">
+              <Button Classes="hit" Command="{Binding GoNewCommand}" ToolTip.Tip="{Binding NewTip}"><StackPanel>
+                <TextBlock Text="{Binding NewDevices}" Classes="big" />
+                <TextBlock Text="new" Classes="muted small" />
+              </StackPanel></Button>
+              <Button Grid.Column="1" Classes="hit" Command="{Binding GoGoneCommand}" ToolTip.Tip="{Binding GoneTip}"><StackPanel>
+                <TextBlock Text="{Binding GoneDevices}" Classes="big" />
+                <TextBlock Text="went offline" Classes="muted small" />
+              </StackPanel></Button>
+            </Grid>
+            <Button Classes="link" Content="Monitoring →" Command="{Binding GoMonitoringCommand}" FontSize="12" />
+          </StackPanel>
+        </c:TilePanel>
+      </Grid>
+
+      <c:TilePanel Grid.Row="1" Title="Favorites" Icon="{StaticResource IconStar}" IsVisible="{Binding HasFavorites}">
+        <c:TilePanel.HeaderRight>
+          <TextBlock Text="{Binding FavoritesNote}" Classes="muted small" VerticalAlignment="Center" />
+        </c:TilePanel.HeaderRight>
+        <ScrollViewer MaxHeight="156">
+          <ItemsControl ItemsSource="{Binding Favorites}" Margin="0,0,14,0">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DashFavoriteVm">
+                <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12,7,6,7" Margin="0,0,8,8" Width="252">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <Button Classes="link" Command="{Binding OpenCommand}" ToolTip.Tip="{Binding Tip}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                      <StackPanel Spacing="1">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="muted small" TextTrimming="CharacterEllipsis"><Run Text="{Binding Address, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding SiteName, Mode=OneWay}" /></TextBlock>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <Ellipse Width="8" Height="8" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding StatusText}" Classes="small" Foreground="{DynamicResource TextBrush}" />
+                        </StackPanel>
+                      </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Classes="star on" Command="{Binding RemoveCommand}" VerticalAlignment="Top" ToolTip.Tip="Remove from favorites">
+                      <c:LineIcon Width="14" Height="14" />
+                    </Button>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </c:TilePanel>
+
+      <Grid Grid.Row="2" ColumnDefinitions="1.7*,*">
+        <c:TilePanel Title="Sites" Icon="{StaticResource IconSites}" c:Click.Command="{Binding GoSitesCommand}">
+          <c:TilePanel.HeaderRight>
+            <StackPanel Orientation="Horizontal" Spacing="14">
+              <Button Classes="link" Content="Refresh" Command="{Binding RefreshCommand}" FontSize="12" />
+              <Button Classes="link" Content="Manage sites →" Command="{Binding GoSitesCommand}" FontSize="12" />
+            </StackPanel>
+          </c:TilePanel.HeaderRight>
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Sites}" Margin="0,0,14,0">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DashSiteVm">
+                  <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="14,10" Margin="0,0,0,8" c:Click.Command="{Binding OpenCommand}">
+                    <StackPanel Spacing="8">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding WhenText}" Classes="muted small" VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                          <Button Classes="link" Command="{Binding OpenCommand}" ToolTip.Tip="Work on this site">
+                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" />
+                          </Button>
+                          <Border Classes="chip" IsVisible="{Binding IsCurrent}" VerticalAlignment="Center"><TextBlock Text="ACTIVE" FontSize="10" Foreground="{DynamicResource ChartGreen}" /></Border>
+                        </StackPanel>
+                      </DockPanel>
+                      <Grid ColumnDefinitions="*,*,*,*,1.2*" IsVisible="{Binding HasScan}">
+                        <Button Classes="hit" Command="{Binding OnlineCommand}" ToolTip.Tip="Devices"><StackPanel><TextBlock Text="Online" Classes="muted small" /><TextBlock Text="{Binding OnlineText}" FontWeight="SemiBold" /></StackPanel></Button>
+                        <Button Grid.Column="1" Classes="hit" Command="{Binding OfflineCommand}" ToolTip.Tip="Offline devices"><StackPanel><TextBlock Text="Offline" Classes="muted small" /><TextBlock Text="{Binding OfflineText}" FontWeight="SemiBold" /></StackPanel></Button>
+                        <Button Grid.Column="2" Classes="hit" Command="{Binding RackCommand}" ToolTip.Tip="Rack / Ports"><StackPanel><TextBlock Text="Ports up" Classes="muted small" /><TextBlock Text="{Binding PortsText}" FontWeight="SemiBold" /></StackPanel></Button>
+                        <Button Grid.Column="3" Classes="hit" Command="{Binding UrgentCommand}" ToolTip.Tip="Critical and high security findings"><StackPanel><TextBlock Text="Crit. + high" Classes="muted small" /><TextBlock Text="{Binding IssuesText}" FontWeight="SemiBold" /></StackPanel></Button>
+                        <Button Grid.Column="4" Classes="hit" Command="{Binding SecurityCommand}" ToolTip.Tip="{Binding GradeTip}"><StackPanel>
+                          <TextBlock Text="Security" Classes="muted small" />
+                          <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Ellipse Width="9" Height="9" Fill="{Binding GradeBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding GradeText}" FontWeight="SemiBold" />
+                          </StackPanel>
+                        </StackPanel></Button>
+                      </Grid>
+                      <StackPanel Orientation="Horizontal" Spacing="16">
+                        <Button Classes="link" Content="Overview" Command="{Binding OpenCommand}" FontSize="12" IsVisible="{Binding HasScan}" />
+                        <Button Classes="link" Content="Devices" Command="{Binding DevicesCommand}" FontSize="12" IsVisible="{Binding HasScan}" />
+                        <Button Classes="link" Content="Security" Command="{Binding SecurityCommand}" FontSize="12" IsVisible="{Binding HasScan}" />
+                        <Button Classes="link" Content="Rack / Ports" Command="{Binding RackCommand}" FontSize="12" />
+                        <Button Classes="link" Content="Scan" Command="{Binding ScanCommand}" FontSize="12" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </c:TilePanel>
+
+        <c:TilePanel Grid.Column="1" Title="Alerts" Icon="{StaticResource IconAlert}" c:Click.Command="{Binding GoAlertsCommand}">
+          <c:TilePanel.HeaderRight>
+            <TextBlock Text="{Binding AlertsNote}" Classes="muted small" VerticalAlignment="Center" IsVisible="{Binding HasAlerts}" />
+          </c:TilePanel.HeaderRight>
+          <Panel>
+            <TextBlock Text="{Binding NoAlertsText}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding NoAlerts}" />
+            <ScrollViewer IsVisible="{Binding HasAlerts}">
+              <ItemsControl ItemsSource="{Binding Alerts}" Margin="0,0,14,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DashAlertVm">
+                    <Button Classes="hit" Command="{Binding OpenCommand}" ToolTip.Tip="{Binding Tip}" Padding="5" Margin="-5,0,0,0"><Grid ColumnDefinitions="66,*">
+                      <Border CornerRadius="4" Padding="5,1" Height="18" VerticalAlignment="Top" HorizontalAlignment="Left" Background="{Binding Brush}">
+                        <TextBlock Text="{Binding Tag}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding A.Label}" FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource Accent}" />
+                        <TextBlock Text="{Binding A.Detail}" Classes="small" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
+                        <TextBlock Text="{Binding Where}" Classes="muted small" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </Grid></Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Panel>
+        </c:TilePanel>
+      </Grid>
+    </Grid>
+  </Panel>
+</UserControl>

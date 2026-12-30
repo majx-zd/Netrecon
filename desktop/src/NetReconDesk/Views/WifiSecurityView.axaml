@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             x:Class="NetReconDesk.Views.WifiSecurityView"
+             x:DataType="vm:WifiSecurityViewModel">
+  <c:TilePanel Title="Wi-Fi security" Icon="{StaticResource IconShield}">
+    <ScrollViewer>
+      <StackPanel Spacing="12" Margin="0,0,6,0">
+
+        <!-- authorization gate -->
+        <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12" BorderBrush="{DynamicResource Accent}" BorderThickness="1">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Authorized networks only" FontWeight="SemiBold" />
+            <TextBlock TextWrapping="Wrap" Classes="muted small" LineHeight="18"
+                       Text="This section reviews the Wi-Fi around you for security problems: open and weak-encryption networks, possible rogue / evil-twin access points, and this PC's own saved Wi-Fi profiles. It is passive — it only listens to the beacons every AP already broadcasts. It does not deauthenticate clients, capture handshakes or crack keys. Only assess networks you own or are authorized to test." />
+            <CheckBox IsChecked="{Binding Authorized}" Content="I am authorized to assess the wireless networks at this location." />
+          </StackPanel>
+        </Border>
+
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <TextBox Watermark="Your authorized AP BSSIDs (optional, one per line) — anything else is flagged as unknown"
+                   Text="{Binding KnownBssids}" AcceptsReturn="True" Height="62" Width="520" VerticalContentAlignment="Top" FontFamily="{StaticResource MonoFont}" FontSize="12" />
+          <Button Classes="accent" Command="{Binding AssessCommand}" IsEnabled="{Binding Authorized}" VerticalAlignment="Top" Padding="12,10">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LineIcon Data="{StaticResource IconShield}" Width="14" Height="14" Foreground="{DynamicResource OnAccent}" />
+              <TextBlock Text="Assess Wi-Fi" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding Scanning}" />
+        <TextBlock Text="{Binding Note}" Classes="muted small" TextWrapping="Wrap"
+                   IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" FontSize="13"
+                   IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <ItemsControl ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource FindingCard}" />
+
+        <!-- saved profiles on this machine -->
+        <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12" Margin="0,8,0,0">
+          <StackPanel Spacing="8">
+            <TextBlock Text="This PC's saved Wi-Fi profiles" FontWeight="SemiBold" />
+            <TextBlock TextWrapping="Wrap" Classes="muted small"
+                       Text="Lists the Wi-Fi networks this machine remembers. Weak or open saved profiles let the PC auto-join a spoofed network. Keys are shown only for this machine and only when you tick the box." />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <CheckBox IsChecked="{Binding RevealKeys}" Content="show stored keys" IsEnabled="{Binding Authorized}" />
+              <Button Classes="ghost" Content="List saved profiles" Command="{Binding ReviewProfilesCommand}" IsEnabled="{Binding Authorized}" />
+            </StackPanel>
+            <TextBlock Text="{Binding ProfileNote}" Classes="muted small" TextWrapping="Wrap"
+                       IsVisible="{Binding ProfileNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <ItemsControl ItemsSource="{Binding Profiles}" IsVisible="{Binding HasProfiles}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:WifiProfileVm">
+                  <Grid ColumnDefinitions="*,210,150" Margin="0,2">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" TextTrimming="CharacterEllipsis"><Run Text="{Binding Auth}" Foreground="{Binding Brush}" /><Run Text="   " /><Run Text="{Binding Connect}" Foreground="{DynamicResource Muted}" /></TextBlock>
+                    <SelectableTextBlock Grid.Column="2" Text="{Binding KeyText}" Classes="mono small muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+      </StackPanel>
+    </ScrollViewer>
+  </c:TilePanel>
+</UserControl>

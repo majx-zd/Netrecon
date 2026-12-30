@@ -1,0 +1,115 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             xmlns:v="using:NetReconDesk.Views"
+             x:Class="NetReconDesk.Views.PortTrafficView"
+             x:DataType="vm:PortTrafficViewModel" FontSize="14">
+  <Grid RowDefinitions="Auto,*,270">
+    <c:TilePanel>
+      <StackPanel Spacing="8">
+        <WrapPanel>
+          <StackPanel Margin="0,0,10,4">
+            <TextBlock Text="DEVICE" Classes="label" />
+            <ComboBox ItemsSource="{Binding Devices}" SelectedItem="{Binding Device}" IsEnabled="{Binding Idle}" MinWidth="280" />
+          </StackPanel>
+          <StackPanel Margin="0,0,10,4" IsVisible="{Binding AskHost}">
+            <TextBlock Text="ADDRESS" Classes="label" />
+            <TextBox Text="{Binding Host}" IsEnabled="{Binding Idle}" Width="150" Watermark="192.168.1.2" />
+          </StackPanel>
+          <StackPanel Margin="0,0,10,4" IsVisible="{Binding AskCommunity}">
+            <TextBlock Text="COMMUNITY" Classes="label" />
+            <TextBox Text="{Binding Community}" IsEnabled="{Binding Idle}" Width="150" Watermark="saved ones"
+                     ToolTip.Tip="SNMP v2c read community. Leave it empty to use the SNMP v3 and community logins of this site from Vendor logins, and the communities from the Scan page." />
+          </StackPanel>
+          <StackPanel Margin="0,0,10,4">
+            <TextBlock Text="EVERY (SECONDS)" Classes="label" />
+            <ComboBox ItemsSource="{Binding Intervals}" SelectedItem="{Binding Interval}" Width="110"
+                      ToolTip.Tip="Many switches refresh their SNMP counters only every 5 to 10 seconds. Asking more often shows nothing new." />
+          </StackPanel>
+          <Button Classes="accent" Command="{Binding StartCommand}" IsVisible="{Binding Idle}" VerticalAlignment="Bottom" Margin="0,0,10,4" Padding="18,7">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LineIcon Data="{StaticResource IconPlay}" Width="14" Height="14" Foreground="{DynamicResource OnAccent}" />
+              <TextBlock Text="Start" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ghost" Command="{Binding StopCommand}" IsVisible="{Binding Running}" VerticalAlignment="Bottom" Margin="0,0,10,4" Padding="18,7">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LineIcon Data="{StaticResource IconStop}" Width="14" Height="14" />
+              <TextBlock Text="Stop" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ghost" Command="{Binding RecordCommand}" VerticalAlignment="Bottom" Margin="0,0,10,4" Padding="14,7"
+                  ToolTip.Tip="Keeps the traffic of this device for the Bandwidth history tab, in the background while NetRecon is open.">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LineIcon Data="{StaticResource IconClock}" Width="14" Height="14" />
+              <TextBlock Text="Record history" />
+            </StackPanel>
+          </Button>
+          <CheckBox Content="Busiest first" IsChecked="{Binding BusiestFirst}" VerticalAlignment="Bottom" Margin="0,0,12,4" />
+          <CheckBox Content="Virtual ports" ToolTip.Tip="Also list VLANs, bridges, PPPoE and tunnels." IsChecked="{Binding ShowVirtual}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+        </WrapPanel>
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="link" Content="Add a MikroTik login" FontSize="12.5" Command="{Binding OpenLoginsCommand}" IsVisible="{Binding NoMikrotik}" />
+          <c:LineIcon DockPanel.Dock="Left" Data="{StaticResource IconAlert}" Width="14" Height="14" Foreground="{DynamicResource ChartYellow}" Margin="0,1,6,0" VerticalAlignment="Top" IsVisible="{Binding Problem}" />
+          <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12.5" />
+        </DockPanel>
+      </StackPanel>
+    </c:TilePanel>
+
+    <c:TilePanel Grid.Row="1" Title="Ports" Icon="{StaticResource IconPort}">
+      <c:TilePanel.HeaderRight>
+        <TextBlock Text="In = received by the port, Out = sent by the port. Totals count since the device started." Classes="muted small" VerticalAlignment="Center" />
+      </c:TilePanel.HeaderRight>
+      <Panel>
+        <TextBlock Text="{Binding EmptyText}" IsVisible="{Binding !HasRows}" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <DockPanel IsVisible="{Binding HasRows}">
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="16,*,54,86,86,120,76,76,70,70,60" Margin="8,0,40,4">
+            <TextBlock Grid.Column="1" Text="PORT" Classes="label" />
+            <TextBlock Grid.Column="2" Text="LINK" Classes="label" />
+            <TextBlock Grid.Column="3" Text="IN NOW" Classes="label" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="4" Text="OUT NOW" Classes="label" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="5" Text="2 MINUTES" Classes="label" Margin="14,0,0,4" />
+            <TextBlock Grid.Column="6" Text="TOTAL IN" Classes="label" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="7" Text="TOTAL OUT" Classes="label" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="8" Text="PKTS IN" Classes="label" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="9" Text="PKTS OUT" Classes="label" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="10" Text="ERRORS" Classes="label" HorizontalAlignment="Right" />
+          </Grid>
+          <ListBox Classes="plain" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" ScrollViewer.VerticalScrollBarVisibility="Visible">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:PortRow">
+                <Grid ColumnDefinitions="16,*,54,86,86,120,76,76,70,70,60" Background="Transparent" Margin="0,0,16,0">
+                  <Ellipse Width="8" Height="8" Fill="{Binding Dot}" HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip.Tip="{Binding StateText}" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" ClipToBounds="True">
+                    <TextBlock Text="{Binding Name}" FontSize="13" />
+                    <TextBlock Text="{Binding Note}" Classes="muted small" VerticalAlignment="Center" ToolTip.Tip="{Binding Note}" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="2" Text="{Binding Speed}" Classes="muted" FontSize="12.5" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="3" Text="{Binding In}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="4" Text="{Binding Out}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                  <c:TimeChart Grid.Column="5" Mini="True" Data="{Binding Spark}" Height="20" Margin="14,0,0,0" />
+                  <TextBlock Grid.Column="6" Text="{Binding TotalIn}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="7" Text="{Binding TotalOut}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="8" Text="{Binding PacketsIn}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="9" Text="{Binding PacketsOut}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="10" Text="{Binding Errors}" Foreground="{Binding ErrorBrush}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Panel>
+    </c:TilePanel>
+
+    <c:TilePanel Grid.Row="2" Title="{Binding Title}" Icon="{StaticResource IconPing}">
+      <c:TilePanel.HeaderRight>
+        <ComboBox ItemsSource="{Binding Windows}" SelectedItem="{Binding Window}" Width="130" />
+      </c:TilePanel.HeaderRight>
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Detail}" Classes="muted" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0" />
+        <c:TimeChart Data="{Binding Data}" />
+      </DockPanel>
+    </c:TilePanel>
+  </Grid>
+</UserControl>

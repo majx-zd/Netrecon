@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:v="using:NetReconDesk.Views"
+             x:Class="NetReconDesk.Views.CableScheduleView"
+             x:DataType="vm:RackViewModel">
+  <!-- a short tab scrolls instead of squeezing the list away (see MinList) -->
+  <ScrollViewer x:Name="Fit" HorizontalScrollBarVisibility="Disabled">
+  <DockPanel x:Name="Host">
+    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+      <Button Classes="accent" Content="🖨 Print / PDF" Command="{Binding PrintCablesCommand}" FontSize="12" Padding="10,3" Margin="0,0,8,4"
+              ToolTip.Tip="Saves the cables listed below as an A4 landscape PDF in the site's reports folder and opens it, ready to print" />
+      <Button Classes="ghost" Content="Export Excel" Command="{Binding ExportCablesXlsxCommand}" FontSize="12" Padding="8,3" Margin="0,0,8,4" />
+      <Button Classes="ghost" Content="Export CSV" Command="{Binding ExportCablesCsvCommand}" FontSize="12" Padding="8,3" Margin="0,0,8,4" />
+      <Button Classes="ghost" Content="Number unlabelled" Command="{Binding NumberCablesCommand}" FontSize="12" Padding="8,3" Margin="0,0,12,4"
+              ToolTip.Tip="Gives every cable without a label the next free number: C-001, C-002, … Labels that are there stay." />
+      <TextBox Text="{Binding CableFilter}" Watermark="Filter: device, port, label, Cat6, blue…" Width="230" FontSize="12" Margin="0,0,10,4" />
+      <CheckBox IsChecked="{Binding CableOnlyIncomplete}" Content="Details missing" FontSize="12" Margin="0,0,10,4"
+                ToolTip.Tip="Only cables without a label, type, colour or length" />
+      <Button Classes="link" Content="Show in rack" Command="{Binding ShowCableInRackCommand}" IsEnabled="{Binding HasCableEdit}" FontSize="12" Margin="0,0,10,4"
+              ToolTip.Tip="Scrolls the rack to the picked cable" />
+      <Button x:Name="PopOut" Classes="link" Content="⧉ Open in a window" Click="OnPopOut" FontSize="12" Margin="0,0,10,4" />
+    </WrapPanel>
+    <TextBlock DockPanel.Dock="Top" Text="{Binding CableScheduleText}" Classes="muted small" TextWrapping="Wrap" Margin="0,0,0,4" />
+    <TextBlock DockPanel.Dock="Top" Text="{Binding CableWarning}" Foreground="{DynamicResource ChartYellow}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
+               IsVisible="{Binding CableWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <v:CableEditor DockPanel.Dock="Top" Margin="0,0,0,6" IsVisible="{Binding CableRows.Count}" />
+    <ScrollViewer x:Name="Sideways" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+      <DockPanel MinWidth="900">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="30,80,1.3*,1.3*,145,75,65,1*,1.1*" Margin="8,0,24,4">
+          <CheckBox IsChecked="{Binding CableTickAll}" MinWidth="0" MinHeight="0" Padding="0" ToolTip.Tip="Tick every cable in the list" />
+          <TextBlock Grid.Column="1" Text="LABEL" Classes="label" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="2" Text="FROM" Classes="label" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="3" Text="TO" Classes="label" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="4" Text="TYPE" Classes="label" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="5" Text="COLOUR" Classes="label" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="6" Text="LENGTH" Classes="label" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="7" Text="PATCH PANEL" Classes="label" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="8" Text="NOTES" Classes="label" VerticalAlignment="Center" />
+        </Grid>
+        <ListBox x:Name="CableList" Classes="plain" ItemsSource="{Binding CableRows}" SelectedItem="{Binding SelectedCableRow}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:CableRow">
+              <Grid ColumnDefinitions="30,80,1.3*,1.3*,145,75,65,1*,1.1*" Background="Transparent">
+                <CheckBox IsChecked="{Binding Ticked}" MinWidth="0" MinHeight="0" Padding="0" Margin="0,-6" />
+                <TextBlock Grid.Column="1" Text="{Binding Label}" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,6,0"><Run Text="{Binding From}" /><Run Text="  " /><Run Text="{Binding FromPort}" Foreground="{DynamicResource ChartBlue}" /></TextBlock>
+                <TextBlock Grid.Column="3" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,6,0"><Run Text="{Binding To}" /><Run Text="  " /><Run Text="{Binding ToPort}" Foreground="{DynamicResource ChartBlue}" /></TextBlock>
+                <TextBlock Grid.Column="4" Text="{Binding Type}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                  <Border Width="10" Height="10" CornerRadius="2" Background="{Binding Swatch}" BorderBrush="{DynamicResource Muted}" BorderThickness="1" IsVisible="{Binding HasColor}" />
+                  <TextBlock Text="{Binding Color}" FontSize="12" />
+                </StackPanel>
+                <TextBlock Grid.Column="6" Text="{Binding Length}" FontSize="12" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="7" Text="{Binding PanelPort}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,6,0" ToolTip.Tip="{Binding PanelPort}" />
+                <TextBlock Grid.Column="8" Text="{Binding Notes}" Classes="muted small" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Notes}" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </ScrollViewer>
+  </DockPanel>
+  </ScrollViewer>
+</UserControl>

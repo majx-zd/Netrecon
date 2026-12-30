@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetRecon.UI.ViewModels"
+             xmlns:c="using:NetRecon.UI.Controls"
+             x:Class="NetRecon.UI.Views.WifiSecurityView"
+             x:DataType="vm:WifiSecurityViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="0,8,0,16">
+      <TextBlock Text="Wi-Fi security" Classes="h1" Margin="16,0,16,0" />
+      <TextBlock Classes="muted small" TextWrapping="Wrap" Margin="16,2,16,6"
+                 Text="Passive check of the networks this phone can hear. Nothing is sent to the access points: no deauth, no handshake capture, no password cracking." />
+
+      <c:TilePanel>
+        <StackPanel Spacing="10">
+          <CheckBox IsChecked="{Binding Authorized}">
+            <TextBlock TextWrapping="Wrap" Text="I'm authorized to assess the Wi-Fi at this site." />
+          </CheckBox>
+          <StackPanel Spacing="4">
+            <TextBlock Text="YOUR ACCESS POINTS (OPTIONAL)" Classes="muted small" />
+            <TextBox Text="{Binding KnownBssids}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" FontFamily="{StaticResource MonoFont}" FontSize="12.5"
+                     Watermark="One BSSID per line, e.g. 64:d1:54:aa:bb:cc. Anything else nearby is listed as not authorized." />
+          </StackPanel>
+          <Button Classes="accent big" Command="{Binding AssessCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:LineIcon Data="{StaticResource IconLock}" Width="16" Height="16" Foreground="#15181D" />
+              <TextBlock Text="Check nearby Wi-Fi" FontWeight="SemiBold" />
+            </StackPanel>
+          </Button>
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding Scanning}" Height="3" />
+        </StackPanel>
+      </c:TilePanel>
+
+      <Border IsVisible="{Binding HasNote}" Background="{StaticResource PanelAlt}" CornerRadius="8" Padding="12,8" Margin="10,4">
+        <StackPanel Spacing="6">
+          <TextBlock Text="{Binding Note}" TextWrapping="Wrap" Foreground="{StaticResource SevMedium}" />
+          <Button Classes="accent" Content="Allow location" Command="{Binding AllowLocationCommand}" IsVisible="{Binding NeedsPermission}" HorizontalAlignment="Left" />
+        </StackPanel>
+      </Border>
+
+      <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="16,8,16,4" IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <ItemsControl ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource FindingCard}" Margin="10,0" />
+
+      <TextBlock Classes="muted small" TextWrapping="Wrap" Margin="16,12,16,0"
+                 Text="Android doesn't let apps read saved Wi-Fi passwords, so the desktop's &quot;saved profiles&quot; check isn't available on the phone." />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

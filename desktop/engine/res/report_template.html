@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetRecon report</title>
+<style>
+:root{--bg:#0f1419;--panel:#171d24;--panel2:#1e252e;--line:#2a333e;--txt:#d8dee6;--mut:#8b97a5;--acc:#4fa3ff;
+--hi:#ff5d5d;--med:#ffb347;--low:#e6d36a;--info:#6cc3ff;--ok:#5fd38d}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;font-weight:650}header .meta{color:var(--mut);font-size:13px}
+nav{display:flex;gap:4px;padding:0 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{background:none;border:0;color:var(--mut);padding:11px 14px;font:inherit;cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--txt);border-color:var(--acc)}
+section{display:none;padding:20px 24px}section.on{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.card .v{font-size:24px;font-weight:650}.card .k{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px;overflow:auto}
+.box h3{margin:0 0 10px;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--panel);cursor:pointer;user-select:none;white-space:nowrap}
+tr:hover td{background:var(--panel2)}td.mono,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.kv td:first-child{color:var(--mut);width:180px;white-space:nowrap}
+.tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;margin:1px 3px 1px 0;background:var(--panel2);border:1px solid var(--line)}
+.sev{font-weight:700;font-size:11px;padding:2px 8px;border-radius:10px;text-transform:uppercase}
+.sev.high{background:#4a1d1d;color:var(--hi)}.sev.medium{background:#4a361a;color:var(--med)}.sev.low{background:#454018;color:var(--low)}.sev.info{background:#173246;color:var(--info)}
+input[type=search]{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:8px 10px;border-radius:6px;width:340px;font:inherit}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0 6px}.legend span{margin-right:12px;font-size:12px;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#topoWrap{position:relative;height:calc(100vh - 150px);min-height:500px;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#topo{width:100%;height:100%;cursor:grab}#topo text{fill:var(--txt);font-size:11px;pointer-events:none;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+#detail{position:absolute;right:12px;top:12px;width:340px;max-height:calc(100% - 24px);overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;display:none;font-size:12px}
+#detail h4{margin:0 0 8px;font-size:14px}#tlegend{position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--mut);max-width:70%}
+#ttools{position:absolute;left:12px;top:12px;display:flex;gap:6px}
+#ttools button,.btn{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:5px;padding:4px 10px;cursor:pointer;font:inherit;font-size:12px}
+.muted{color:var(--mut)}a{color:var(--acc)}pre{white-space:pre-wrap;word-break:break-all;font-size:11px}
+.grade{width:86px;height:86px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:#0f1419;flex:0 0 86px}
+.sevb{display:inline-block;min-width:64px;text-align:center}.sev.critical{background:#5a1020;color:#ff7a90}
+.dcard{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:10px 14px;margin:0 0 10px}
+.dcard.s-critical{border-left-color:#ff4d6d}.dcard.s-high{border-left-color:var(--hi)}.dcard.s-medium{border-left-color:var(--med)}.dcard.s-low{border-left-color:var(--low)}.dcard.s-ok{border-left-color:var(--ok)}
+.fnd{border-top:1px solid var(--line);padding:7px 0}.fnd:first-of-type{border-top:0}.fnd summary{cursor:pointer;list-style:none}.fnd summary::-webkit-details-marker{display:none}
+.fnd .ev{color:var(--mut);font-size:12px;margin:2px 0 0 72px}.fnd .body{margin:6px 0 4px 72px;font-size:13px}.fnd .body h5{margin:8px 0 3px;font-size:12px;color:var(--acc);text-transform:uppercase;letter-spacing:.05em}
+.fnd code,.top code{background:#0b0f13;border:1px solid var(--line);padding:0 4px;border-radius:3px;font-size:12px}
+.scorebadge{font-weight:700;padding:2px 9px;border-radius:10px;font-size:12px}
+.top li{margin:0 0 12px}.top .fx{font-size:12.5px;margin:4px 0 0;color:var(--txt)}
+.chk{columns:2;font-size:12.5px;color:var(--mut);margin:4px 0 0}.chk li{break-inside:avoid;margin-bottom:3px}
+@media print{nav,#ttools,.noprint{display:none!important}section{display:block!important}body{background:#fff;color:#000}
+ body.printsec section:not(#security){display:none!important}body.printsec header{border:0}
+ .dcard,.box,.card{background:#fff!important;border-color:#bbb!important;color:#000}.fnd,.top li,.dcard>div:first-child{break-inside:avoid}h3{break-after:avoid}.top .fx,.fnd .body,.fnd b,.dcard b,.box h3,td,li{color:#111!important}.fnd .body h5{color:#1f4f86!important}.fnd .body{display:block}details{display:block}details>*{display:block}
+ .muted,.fnd .ev{color:#444!important}code{background:#f2f2f2!important;border-color:#ccc!important;color:#000}}
+</style>
+</head>
+<body>
+<header><h1 id="title">NetRecon</h1><div class="meta" id="meta"></div></header>
+<nav id="nav">
+ <button data-t="overview" class="on">Overview</button><button data-t="security">Security</button><button data-t="topology">Topology</button>
+ <button data-t="hosts">Hosts</button><button data-t="l2">Layer 2 / VLANs</button>
+ <button data-t="services">Services</button><button data-t="findings">Findings</button><button data-t="raw">Raw</button>
+</nav>
+<section id="overview" class="on"></section>
+<section id="security"></section>
+<section id="topology"><div id="topoWrap"><svg id="topo"></svg>
+ <div id="ttools"><button id="tReset">Re-layout</button><button id="tFit">Fit</button><button id="tHosts">Hide hosts</button><button id="tSvg">Export SVG</button></div>
+ <div id="detail"></div><div id="tlegend"></div></div></section>
+<section id="hosts"><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><input type="search" id="hq" placeholder="filter: ip, name, vendor, type, port...">
+ <span class="muted" id="hcount"></span><button class="btn" id="csvBtn">Export visible CSV</button></div><div class="box" style="padding:0"><table id="ht"></table></div></section>
+<section id="l2"></section>
+<section id="services"></section>
+<section id="findings"></section>
+<section id="raw"><div class="box"><h3>scan.json</h3><pre id="rawpre"></pre></div></section>
+
+<script>const D = /*__DATA__*/null;</script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ipn=ip=>{const p=String(ip||'').split('/')[0].split('.');return p.length==4?((+p[0])*16777216+(+p[1])*65536+(+p[2])*256+(+p[3])):0};
+const arr=x=>x==null?[]:Array.isArray(x)?x:[x];
+const COLORS={'router':'#ff8a3d','firewall':'#ff5d5d','switch':'#4fa3ff','access-point':'#3dd6d0','nas':'#b48cff','hypervisor':'#d17cff',
+'bmc/oob':'#ff6fb5','printer':'#e6d36a','camera/nvr':'#9e7b5b','voip':'#7bd88f','ups/pdu':'#a0a0a0','media/iot':'#f7a8d8','iot':'#c2e26a',
+'domain-controller':'#ffd23f','windows-server':'#2ec4ff','windows':'#5c9ded','linux':'#5fd38d','apple-mac':'#c9ced6','mobile':'#9ad1ff',
+'this-scanner':'#ffffff','unknown':'#6b7685'};
+const LABEL={'router':'Router / gateway','firewall':'Firewall','switch':'Switch','access-point':'Wi-Fi AP','nas':'NAS','hypervisor':'Hypervisor',
+'bmc/oob':'iLO/iDRAC/IPMI','printer':'Printer','camera/nvr':'Camera/NVR','voip':'VoIP','ups/pdu':'UPS/PDU','media/iot':'Media','iot':'IoT',
+'domain-controller':'Domain controller','windows-server':'Windows server','windows':'Windows PC','linux':'Linux','apple-mac':'Mac','mobile':'Phone/tablet',
+'this-scanner':'This PC'    ,'unknown':'Unknown'};
+const H=D.hosts, HM=Object.fromEntries(H.map(h=>[h.ip,h]));
+const hname=h=>h.hostnames&&h.hostnames.length?[...h.hostnames].sort((a,b)=>a.length-b.length)[0]:'';
+
+// header + tabs
+$('#title').textContent=`NetRecon — ${D.meta.site}`;
+$('#meta').textContent=`${D.meta.started} · ${D.meta.profile} scan · ${D.meta.duration_s}s · ${D.meta.packets_seen} packets sniffed · iface ${D.local.iface} ${D.local.ip||''}${D.meta.npcap===false?' · no Npcap (L2 discovery off)':''}${D.meta.npcap===undefined&&!D.meta.admin?' · NOT ADMIN (limited)':''}`;
+document.title=`NetRecon — ${D.meta.site}`;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));
+ b.classList.add('on');$('#'+b.dataset.t).classList.add('on');if(b.dataset.t=='topology')topoInit();});
+
+// ---------- overview ----------
+(function(){
+ const types={};H.forEach(h=>types[h.type]=(types[h.type]||0)+1);
+ const sevc={};D.findings.forEach(f=>sevc[f.severity]=(sevc[f.severity]||0)+1);
+ const vl=Object.keys(D.l2.vlans||{});
+ const c=(k,v)=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+ let o=`<div class="cards">${c('Hosts',H.length)}${c('Subnets',D.subnets.length)}${c('VLANs seen',vl.length||'—')}${c('DHCP servers',new Set(D.dhcp_servers.map(d=>d.server)).size)}
+ ${c('L2 neighbours',D.l2.lldp.length+D.l2.cdp.length)}${c('Open ports',H.reduce((a,h)=>a+Object.keys(h.ports).length,0))}${c('Findings',`<span style="color:var(--hi)">${sevc.high||0}</span> / <span style="color:var(--med)">${sevc.medium||0}</span> / ${(sevc.low||0)+(sevc.info||0)}`)}</div>`;
+ const tot=H.length||1,ts=Object.entries(types).sort((a,b)=>b[1]-a[1]);
+ o+=`<div class="box"><h3>Device types</h3><div class="bar">${ts.map(([t,n])=>`<div title="${esc(LABEL[t]||t)}: ${n}" style="width:${n/tot*100}%;background:${COLORS[t]||'#777'}"></div>`).join('')}</div>
+ <div class="legend">${ts.map(([t,n])=>`<span><i class="dot" style="background:${COLORS[t]||'#777'}"></i>${esc(LABEL[t]||t)} <b>${n}</b></span>`).join('')}</div></div>`;
+ const nb=[...D.l2.lldp.map(d=>({p:'LLDP',sw:d.sys_name||d.chassis_id,port:d.port_id,desc:d.port_desc,vlan:d.pvid,voice:d.med&&d.med.voice_vlan,model:(d.med&&d.med.model)||(d.sys_desc||'').slice(0,80),ip:(d.mgmt_ip||[]).join(', ')})),
+  ...D.l2.cdp.map(d=>({p:'CDP',sw:d.device_id,port:d.port_id,vlan:d.native_vlan,voice:d.voice_vlan,model:d.platform,ip:(d.mgmt_ip||[]).join(', ')}))];
+ if(nb.length)o+=`<div class="box" style="border-color:var(--acc)"><h3>You are plugged into</h3>${nb.map(n=>`<div style="font-size:15px;margin:4px 0"><span class=tag>${n.p}</span> <b>${esc(n.sw)}</b> · port <b style="color:var(--acc)">${esc(n.port)}</b>${n.desc&&n.desc!=n.port?` (${esc(n.desc)})`:''}${n.vlan!=null?` · VLAN <b>${n.vlan}</b>`:''}${n.voice?` · voice VLAN ${n.voice}`:''} <span class=muted>${esc(n.model||'')} ${esc(n.ip)}</span></div>`).join('')}</div>`;
+ else if(D.meta.npcap!==false&&!(D.local.wifi_ssid))o+=`<div class="box"><h3>You are plugged into</h3><span class=muted>No LLDP/CDP received — unmanaged switch or discovery disabled on the switch port.</span></div>`;
+ const L=D.local,P=D.public||{};
+ const kv=rows=>`<table class="kv">${rows.filter(r=>r[1]!=null&&r[1]!==''&&!(Array.isArray(r[1])&&!r[1].length)).map(r=>`<tr><td>${r[0]}</td><td class="mono">${Array.isArray(r[1])?r[1].map(esc).join(', '):esc(r[1])}</td></tr>`).join('')}</table>`;
+ o+=`<div class="grid2"><div class="box"><h3>This connection</h3>${kv([['Interface',L.iface],['IP / MAC',`${L.ip||''}  ${L.mac||''}`],['Local subnet(s)',L.networks],['Default gateway',L.gateways],['DNS servers',L.dns],['DNS suffix',L.dns_suffix],['Wi-Fi SSID',L.wifi_ssid],['Wi-Fi BSSID',L.wifi_bssid],['Scanner host',`${L.hostname} (${L.os})`]])}</div>
+ <div class="box"><h3>Internet / WAN</h3>${kv([['Public IP',P.ip],['ISP / org',P.org],['Location',[P.city,P.country].filter(Boolean).join(', ')],['rDNS',P.hostname],
+ ['Path to 8.8.8.8',(D.traceroutes['8.8.8.8']||[]).map(h=>h.ip).join(' → ')]])}</div></div>`;
+ o+=`<div class="box"><h3>DHCP servers</h3>${D.dhcp_servers.length?`<table><tr><th>Server</th><th>MAC</th><th>VLAN</th><th>Subnet</th><th>Router</th><th>DNS</th><th>Domain</th><th>Lease</th><th>Relay</th></tr>${D.dhcp_servers.map(d=>`<tr><td class=mono>${esc(d.server)}</td><td class=mono>${esc(d.server_mac)}</td><td>${d.vlan??'untagged'}</td><td class=mono>${esc(d.subnet)}</td><td class=mono>${arr(d.router).map(esc).join(', ')}</td><td class=mono>${arr(d.dns).map(esc).join(', ')}</td><td>${esc(d.domain)}</td><td>${d.lease?Math.round(d.lease/3600)+'h':''}</td><td>${esc(d.relay||'')}</td></tr>`).join('')}</table>`:'<span class=muted>none seen</span>'}</div>`;
+ const ad=Object.entries(D.ad||{});
+ if(ad.length)o+=`<div class="box"><h3>Active Directory</h3>${ad.map(([dom,x])=>`<b>${esc(dom)}</b> — DCs: ${x.domain_controllers.map(d=>`${esc(d.name)} <span class=mono>${d.ips.map(esc).join(', ')}</span>`).join(' · ')}`).join('<br>')}</div>`;
+ const sn={};H.forEach(h=>{sn[h.subnet]=sn[h.subnet]||[];sn[h.subnet].push(h)});
+ o+=`<div class="box"><h3>Subnets / IP ranges in use</h3><table><tr><th>Subnet</th><th>Hosts</th><th>Used range</th><th>Gateway candidates</th><th>Types</th></tr>${Object.entries(sn).sort((a,b)=>ipn(a[0])-ipn(b[0])).map(([s,hs])=>{hs.sort((a,b)=>ipn(a.ip)-ipn(b.ip));
+ const t={};hs.forEach(h=>t[h.type]=(t[h.type]||0)+1);const gw=hs.filter(h=>['router','firewall'].includes(h.type)).map(h=>h.ip);
+ return `<tr><td class=mono>${esc(s)}</td><td>${hs.length}</td><td class=mono>${esc(hs[0].ip)} – ${esc(hs[hs.length-1].ip)}</td><td class=mono>${gw.map(esc).join(', ')}</td><td>${Object.entries(t).map(([k,v])=>`<span class=tag><i class=dot style="background:${COLORS[k]}"></i>${esc(LABEL[k]||k)} ${v}</span>`).join('')}</td></tr>`}).join('')}</table></div>`;
+ $('#overview').innerHTML=o;
+})();
+
+// ---------- hosts ----------
+const COLS=[['ip','IP',h=>h.ip,h=>ipn(h.ip)],['name','Hostname',h=>esc(hname(h))+(h.hostnames.length>1?` <span class=muted>+${h.hostnames.length-1}</span>`:'')],
+['mac','MAC',h=>h.mac||''],['vendor','Vendor',h=>esc(h.vendor||'')],['type','Type',h=>`<i class=dot style="background:${COLORS[h.type]}"></i>${esc(h.type_label)}`],
+['os','OS / model',h=>esc([h.os,h.model].filter(Boolean).join(' · '))],['ports','Open ports',h=>Object.keys(h.ports).map(p=>`<span class=tag title="${esc(h.ports[p].title||h.ports[p].server||h.ports[p].banner||h.ports[p].name||'')}">${p}</span>`).join(''),h=>Object.keys(h.ports).length],
+['web','Web title / banner',h=>esc(Object.values(h.ports).map(p=>p.title||p.server||p.banner).filter(Boolean).slice(0,2).join(' | ').slice(0,90))],
+['where','Switch port / VLAN',h=>esc([h.switch_port,h.vlans.length?'VLAN '+h.vlans.join(','):''].filter(Boolean).join(' · '))],
+['virt','Virt',h=>esc(h.virtual||'')]];
+let sortK='ip',sortD=1;
+function renderHosts(){const q=$('#hq').value.toLowerCase().trim();
+ let rows=H.filter(h=>!q||JSON.stringify(h).toLowerCase().includes(q));
+ const col=COLS.find(c=>c[0]==sortK);const key=col[3]||(h=>String(col[2](h)).replace(/<[^>]+>/g,'').toLowerCase());
+ rows.sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*sortD});
+ $('#ht').innerHTML=`<tr>${COLS.map(c=>`<th data-k="${c[0]}">${c[1]}${sortK==c[0]?(sortD>0?' ▲':' ▼'):''}</th>`).join('')}</tr>`+
+ rows.map(h=>`<tr data-ip="${h.ip}" style="cursor:pointer">${COLS.map(c=>`<td class="${['ip','mac'].includes(c[0])?'mono':''}">${c[2](h)}</td>`).join('')}</tr>`).join('');
+ $('#hcount').textContent=`${rows.length} / ${H.length} hosts`;
+ document.querySelectorAll('#ht th').forEach(th=>th.onclick=()=>{if(sortK==th.dataset.k)sortD=-sortD;else{sortK=th.dataset.k;sortD=1}renderHosts()});
+ document.querySelectorAll('#ht tr[data-ip]').forEach(tr=>tr.onclick=()=>{document.querySelector('nav button[data-t=topology]').click();setTimeout(()=>showDetail(tr.dataset.ip,true),50)});
+ window._visible=rows;}
+$('#hq').oninput=renderHosts;renderHosts();
+$('#csvBtn').onclick=()=>{const r=[['IP','Hostname','MAC','Vendor','Type','OS','Model','Ports','Switch port','VLANs']].concat(window._visible.map(h=>[h.ip,hname(h),h.mac,h.vendor,h.type_label,h.os,h.model,Object.keys(h.ports).join(' '),h.switch_port,h.vlans.join(' ')]));
+ const csv=r.map(x=>x.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=`hosts_${D.meta.site}.csv`;a.click();};
+
+// ---------- L2 ----------
+(function(){const L=D.l2;let o='';
+ const t=(head,rows)=>rows.length?`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c??''}</td>`).join('')}</tr>`).join('')}</table>`:'<span class=muted>none seen</span>';
+ o+=`<div class="box"><h3>LLDP neighbours (switch / AP / phone you are plugged into)</h3>${t(['System','Chassis','Port','Port desc','PVID','VLANs','Caps','Mgmt IP','Model / FW','Description'],
+ L.lldp.map(d=>[esc(d.sys_name),`<span class=mono>${esc(d.chassis_id)}</span>`,`<b>${esc(d.port_id)}</b>`,esc(d.port_desc),d.pvid??'',Object.entries(d.vlans||{}).map(([v,n])=>`<span class=tag>${v} ${esc(n)}</span>`).join('')+(d.med&&d.med.voice_vlan?`<span class=tag>voice ${d.med.voice_vlan}</span>`:''),
+ (d.caps||[]).join(', '),`<span class=mono>${(d.mgmt_ip||[]).map(esc).join(', ')}</span>`,esc([d.med&&d.med.model,d.med&&d.med.sw_rev].filter(Boolean).join(' ')),`<span class=muted>${esc((d.sys_desc||'').slice(0,160))}</span>`]))}</div>`;
+ o+=`<div class="box"><h3>CDP neighbours</h3>${t(['Device','Platform','Port','Native VLAN','Voice VLAN','VTP domain','Caps','Mgmt IP','Software'],
+ L.cdp.map(d=>[esc(d.device_id),esc(d.platform),`<b>${esc(d.port_id)}</b>`,d.native_vlan??'',d.voice_vlan??'',esc(d.vtp_domain),(d.caps||[]).join(', '),`<span class=mono>${(d.mgmt_ip||[]).map(esc).join(', ')}</span>`,`<span class=muted>${esc((d.software||'').slice(0,160))}</span>`]))}</div>`;
+ const V=Object.entries(L.vlans||{});
+ o+=`<div class="box"><h3>VLANs</h3>${t(['VLAN','Name(s)','Tagged frames seen','MACs','DHCP subnet'],V.map(([v,x])=>[`<b>${v}</b>`,esc(x.names.join(', ')),x.frames,x.macs,(x.dhcp||[]).map(d=>`<span class=mono>${esc(d.subnet)} gw ${arr(d.router).map(esc).join(',')}</span>`).join('<br>')]))}
+ <p class=muted>Note: Windows NIC drivers usually strip 802.1Q tags; VLANs are also taken from LLDP/CDP and SNMP. Use --vlan-probe on a trunk port to map VLAN → subnet.</p></div>`;
+ o+=`<div class="grid2"><div class="box"><h3>Spanning tree</h3>${t(['Type','Version','Root bridge','Root prio','Cost','Sending switch','Port','VLAN'],L.stp.map(s=>[s.kind,s.version,`<span class=mono>${esc(s.root_mac)}</span>`,s.root_priority+(s.root_vlan_ext?`+${s.root_vlan_ext}`:''),s.root_cost,`<span class=mono>${esc(s.bridge_mac)}</span>`,s.port_id,s.vlan??'']))}</div>
+ <div class="box"><h3>DTP / VTP</h3>${t(['Kind','Source MAC','Detail'],[...Object.entries(L.dtp||{}).map(([m,x])=>['DTP',`<span class=mono>${esc(m)}</span>`,'status '+esc(x.status)]),...Object.entries(L.vtp||{}).map(([m,x])=>['VTP',`<span class=mono>${esc(m)}</span>`,'domain '+esc(x.domain)])])}</div></div>`;
+ o+=`<div class="grid2"><div class="box"><h3>Gateway redundancy (HSRP / VRRP)</h3>${t(['Proto','Group','Router','Priority','State','Virtual IP'],L.fhrp.map(f=>[f.proto,f.group,`<span class=mono>${esc(f.router)}</span>`,f.priority,f.state??'',`<span class=mono>${f.virtual_ips.map(esc).join(', ')}</span>`]))}</div>
+ <div class="box"><h3>Routing protocols heard</h3>${t(['Proto','Speaker','Detail'],L.routing.map(r=>[r.proto,`<span class=mono>${esc(r.speaker)}</span>`,esc(r.router_id?`router-id ${r.router_id} area ${r.area}`:r.as?`AS ${r.as}`:'')]))}</div></div>`;
+ const S=Object.entries(D.switches||{});
+ if(S.length)o+=S.map(([ip,sw])=>{const n=HM[ip];const ps=Object.entries(sw.ports).sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}));
+  return `<div class="box"><h3>Switch ${esc(n?hname(n)||ip:ip)} — MAC table via SNMP (${sw.mac_count} entries)</h3><table><tr><th>Port</th><th>#MACs</th><th>Devices</th></tr>${ps.map(([p,ms])=>`<tr><td><b>${esc(p)}</b></td><td>${ms.length}${ms.length>4?' <span class=tag>uplink/trunk?</span>':''}</td><td>${ms.slice(0,12).map(m=>{const h=H.find(x=>x.mac==m.mac);return `<span class=tag title="${esc(m.mac)}">${esc(h?(hname(h)||h.ip):m.mac)}${m.vlan?` · v${m.vlan}`:''}</span>`}).join('')}${ms.length>12?` +${ms.length-12}`:''}</td></tr>`).join('')}</table>
+  ${sw.lldp.length?`<p><b>LLDP:</b> ${sw.lldp.map(l=>`${esc(l.local_port)} → ${esc(l.remote)}`).join(' · ')}</p>`:''}</div>`}).join('');
+ const bp=D.broadcast_protocols||{};
+ o+=`<div class="box"><h3>Broadcast / multicast protocols heard</h3>${Object.entries(bp).map(([k,v])=>`<span class=tag>${esc(k)}: ${v}</span>`).join('')||'<span class=muted>none</span>'}
+ ${D.mdns_types.length?`<p class=muted>mDNS service types: ${D.mdns_types.map(esc).join(', ')}</p>`:''}</div>`;
+ $('#l2').innerHTML=o;})();
+
+// ---------- services ----------
+(function(){const by={};H.forEach(h=>Object.entries(h.ports).forEach(([p,d])=>{(by[p]=by[p]||[]).push([h,d])}));
+ let o=`<div class="box"><h3>Open services by port</h3><table><tr><th>Port</th><th>Service</th><th>#</th><th>Hosts</th></tr>${Object.entries(by).sort((a,b)=>a[0]-b[0]).map(([p,l])=>`<tr><td><b>${p}</b></td><td>${esc(l[0][1].name)}</td><td>${l.length}</td><td>${l.map(([h,d])=>{const u=[443,4443,5001,5986,6443,8006,8443,8729,9443,10443].includes(+p)?`https://${h.ip}:${p}`:[80,81,5000,8000,8008,8080,8081,8088,8880,8888,9000,10000].includes(+p)?`http://${h.ip}:${p}`:null;
+ const lbl=`${esc(hname(h)||h.ip)}${d.title?' — '+esc(d.title.slice(0,40)):''}`;return u?`<a class=tag href="${u}" target=_blank title="${esc(d.server||d.cert||'')}">${lbl}</a>`:`<span class=tag title="${esc(d.banner||'')}">${lbl}</span>`}).join('')}</td></tr>`).join('')}</table></div>`;
+ $('#services').innerHTML=o;})();
+
+// ---------- findings ----------
+$('#findings').innerHTML=`<div class="box"><h3>Findings</h3>${D.findings.length?`<table><tr><th>Severity</th><th>Finding</th><th>Detail</th></tr>${D.findings.map(f=>`<tr><td><span class="sev ${f.severity}">${f.severity}</span></td><td><b>${esc(f.title)}</b></td><td>${esc(f.detail)}</td></tr>`).join('')}</table>`:'<span class=muted>nothing notable</span>'}</div>
+<p class=muted>Findings are heuristics from a single vantage point — verify before acting.</p>`;
+$('#rawpre').textContent=JSON.stringify(D,null,1).slice(0,400000);
+
+// ---------- security ----------
+(function(){
+ const S=D.security, el=$('#security');
+ if(!S||S.score==null){el.innerHTML=`<div class="box"><h3>Security audit</h3><span class=muted>The security audit was not run for this scan (quick scan or --no-audit). Run a standard scan to get the per-device security report.</span></div>`;return;}
+ const SEVS=['critical','high','medium','low','info'], RANK=Object.fromEntries(SEVS.map((s,i)=>[s,i]));
+ const gcol={A:'#5fd38d',B:'#a6d96a',C:'#ffd23f',D:'#ffb347',F:'#ff5d5d'}[S.grade]||'#888';
+ const md=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\n/g,'<br>');
+ const sevb=s=>`<span class="sev ${s} sevb">${s}</span>`;
+ const scol=n=>n==null?'#888':n>=90?'#5fd38d':n>=75?'#a6d96a':n>=55?'#ffd23f':n>=35?'#ffb347':'#ff5d5d';
+ const C=S.counts||{};
+ const CHECK={
+  net:['Firmware/RouterOS/IOS is current (check vendor advisories)','Default admin account renamed/disabled, unique strong passwords, MFA where supported','Admin services restricted to a management subnet (SSH/Winbox/HTTPS only)','Config backups exist and are stored off the device','NTP + remote syslog configured; unused ports shut down','Firewall: default-deny inbound, no unnecessary port forwards, UPnP off'],
+  srv:['Monthly patching (WSUS/Intune or apt/dnf) and a supported OS version','Backups 3-2-1 with an offline/immutable copy - and a TESTED restore','EDR/AV installed and reporting','Local admin passwords unique (Windows LAPS), separate admin accounts (tiering)','Only required roles/services installed; Print Spooler off on DCs','BitLocker on servers outside a locked room; event log forwarding'],
+  ws:['Windows Update on, supported version (Win 10 22H2 is EOL - Windows 11)','EDR/AV active (Defender for Business / other) with tamper protection','Users are NOT local administrators; Windows LAPS for the local admin','BitLocker on laptops; screen lock policy','Windows Firewall enabled for all profiles, inbound SMB/RDP blocked from other clients','Browser + Office macros policy; MFA on M365/email'],
+  iot:['Change default passwords, update firmware','Separate VLAN without access to servers/PCs; block internet for cameras unless needed','Disable unused services (Telnet, FTP, UPnP, P2P cloud)','Printers: admin password set, scan-to-folder via a dedicated low-privilege account'],
+  other:['Identify the owner of unknown devices','Phones/guests belong on the guest Wi-Fi, not the office LAN']};
+ const CLS=[['Network devices & firewalls',['router','firewall','switch','access-point'],'net'],['Servers & storage',['domain-controller','windows-server','hypervisor','nas','bmc/oob'],'srv'],
+   ['Workstations',['windows','linux','apple-mac'],'ws'],['Printers, cameras, IoT & UPS',['printer','camera/nvr','iot','media/iot','voip','ups/pdu'],'iot'],['Other / unknown',['mobile','unknown'],'other']];
+ const fcard=f=>`<details class="fnd" data-sev="${f.severity}"><summary>${sevb(f.severity)} <b>${esc(f.title)}</b> <span class=muted>· ${esc(f.category||'')}</span></summary>
+   ${f.evidence?`<div class="ev">Evidence: ${esc(f.evidence)}</div>`:''}<div class="body"><h5>Why it matters</h5>${md(f.why||'')}<h5>What to do</h5>${md(f.fix||'')}</div></details>`;
+ let o=`<div class="box" style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">
+   <div class="grade" style="background:${gcol}">${esc(S.grade)}</div>
+   <div><div style="font-size:26px;font-weight:700">${S.score}<span class=muted style="font-size:15px"> / 100</span></div>
+   <div class=muted>Security score · ${esc(D.meta.site)} · ${esc(S.date||'')}</div>
+   <div style="margin-top:6px">${SEVS.map(s=>`<span class="sev ${s}" style="margin-right:6px">${C[s]||0} ${s}</span>`).join('')}</div></div>
+   <span style="flex:1"></span>
+   <div class="noprint"><button class="btn" id="secPrint">Print / PDF security report</button> <button class="btn" id="secOpen">Expand all</button></div></div>`;
+ o+=`<div class="box top"><h3>Top actions (most important first)</h3>${(S.top||[]).length?`<ol>${S.top.map(t=>`<li>${sevb(t.severity)} <b>${esc(t.title)}</b> <span class=muted>— ${t.count} ${t.count==1?'place':'places'}: ${esc((t.hosts||[]).slice(0,6).join(', '))}${t.count>6?' …':''}</span>
+   <div class="fx">${md((t.fix||'').split('\n')[0])}</div></li>`).join('')}</ol>`:'<span class=muted>No actionable findings. Still go through the manual checklists below.</span>'}</div>`;
+ const net=S.network||[];
+ o+=`<div class="box"><h3>Network, firewall & Wi-Fi</h3>${net.length?net.map(fcard).join(''):'<span class=muted>No network-level issues detected.</span>'}
+   ${S.probes&&S.probes.egress_open?`<div class="muted" style="margin-top:8px;font-size:12px">Egress test (portquiz.net): open ${esc(S.probes.egress_open.join(', '))}${S.probes.egress_blocked&&S.probes.egress_blocked.length?' · blocked '+esc(S.probes.egress_blocked.join(', ')):''}</div>`:''}</div>`;
+ o+=`<div class="noprint" style="display:flex;gap:10px;align-items:center;margin:4px 0 12px"><b>Devices</b><select id="secSev" class="btn"><option value="">all severities</option>${SEVS.slice(0,4).map(s=>`<option value="${s}">${s} and worse</option>`).join('')}</select>
+   <input type="search" id="secQ" placeholder="filter devices…" style="width:240px"><label class=muted><input type="checkbox" id="secClean"> hide devices without findings</label></div><div id="secDevs"></div>`;
+ o+=`<div class="box"><h3>Scope & limitations</h3><div class=muted style="font-size:12.5px">This audit looks at the network from one laptop without credentials: open services, protocol settings, banners/versions, TLS, layer-2 behaviour and firewall egress. It does NOT see missing patches inside the OS, AV/EDR status, local accounts, backups or cloud settings — use the per-class checklists for those. Version-based findings can be false positives when vendors back-port fixes; verify before reporting to the customer. Findings reflect ${esc(D.meta.started)}.</div></div>`;
+ el.innerHTML=o;
+ function renderDevs(){
+  const minS=$('#secSev').value, q=$('#secQ').value.toLowerCase(), clean=$('#secClean').checked;
+  let h='';
+  for(const [title,types,ck] of CLS){
+   let hs=H.filter(x=>types.includes(x.type)&&x.type!=='this-scanner');
+   hs=hs.map(x=>({x,f:(x.audit||[]).filter(f=>!minS||RANK[f.severity]<=RANK[minS])})).filter(({x,f})=>(!clean||f.length)&&(!q||JSON.stringify([x.ip,x.hostnames,x.vendor,x.type_label,f.map(y=>y.title)]).toLowerCase().includes(q))&&(!minS||f.length));
+   if(!hs.length)continue;
+   hs.sort((a,b)=>(a.x.score??100)-(b.x.score??100));
+   h+=`<div class="box"><h3>${title} <span class=muted>(${hs.length})</span></h3><div class="muted" style="font-size:12px;margin:-4px 0 10px">Also check manually: <ul class="chk">${CHECK[ck].map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`;
+   for(const {x,f} of hs){
+     const worst=f.length?f[0].severity:'ok';
+     h+=`<div class="dcard s-${worst}"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><b style="font-size:14px">${esc(hname(x)||x.ip)}</b><span class="mono muted">${esc(x.ip)}</span>
+       <span class=muted>${esc(x.type_label)}${x.vendor?' · '+esc(x.vendor):''}${x.os?' · '+esc(x.os):''}</span><span style="flex:1"></span>
+       <span class="scorebadge" style="background:${scol(x.score)}22;color:${scol(x.score)};border:1px solid ${scol(x.score)}66">${x.score==null?'–':x.score+'/100'}</span></div>
+       ${f.length?f.map(fcard).join(''):`<div class=muted style="margin-top:6px;font-size:12.5px">No issues detected from the network. Open ports: ${esc(Object.keys(x.ports).join(', ')||'none')}.</div>`}</div>`;
+   }
+   h+='</div>';
+  }
+  $('#secDevs').innerHTML=h||'<div class="box muted">No devices match the filter.</div>';
+ }
+ renderDevs();
+ ['#secSev','#secQ','#secClean'].forEach(s=>$(s).addEventListener('input',renderDevs));
+ $('#secOpen').onclick=()=>{const open=$('#secOpen').textContent.startsWith('Expand');document.querySelectorAll('#security details').forEach(d=>d.open=open);$('#secOpen').textContent=open?'Collapse all':'Expand all';};
+ $('#secPrint').onclick=()=>{document.querySelectorAll('#security details').forEach(d=>d.open=true);document.body.classList.add('printsec');window.print();setTimeout(()=>document.body.classList.remove('printsec'),500);};
+})();
+
+// ---------- topology ----------
+let T=null;
+function topoInit(){if(T)return;T={};const svg=$('#topo'),W=svg.clientWidth||1200,Hh=svg.clientHeight||700;
+ const NS='http://www.w3.org/2000/svg',mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+ const g=mk('g',{}),gE=mk('g',{}),gN=mk('g',{});g.append(gE,gN);svg.append(g);
+ let nodes=D.topology.nodes.map(n=>Object.assign({},n,{x:W/2+(Math.random()-.5)*W*.6,y:Hh/2+(Math.random()-.5)*Hh*.6,vx:0,vy:0}));
+ const idx={};nodes.forEach((n,i)=>idx[n.id]=i);
+ let edges=D.topology.edges.filter(e=>e.source in idx&&e.target in idx);
+ const deg={},nb={};edges.forEach(e=>{deg[e.source]=(deg[e.source]||0)+1;deg[e.target]=(deg[e.target]||0)+1;(nb[e.source]=nb[e.source]||[]).push(e.target);(nb[e.target]=nb[e.target]||[]).push(e.source)});
+ const seed=()=>{nodes.forEach(n=>{if(n.kind!='host'||deg[n.id]>1){n.x=W/2+(Math.random()-.5)*W*.5;n.y=Hh/2+(Math.random()-.5)*Hh*.5}});
+  nodes.forEach(n=>{if(n.kind=='host'&&deg[n.id]<=1&&nb[n.id]){const h=nodes[idx[nb[n.id][0]]];n.x=h.x+(Math.random()-.5)*60;n.y=h.y+(Math.random()-.5)*60}})};seed();
+ const many=nodes.length>45;
+ const rad=n=>n.kind=='internet'?16:n.kind=='subnet'?13:n.kind=='l2device'?11:(['router','firewall','switch'].includes(n.type)?10:['this-scanner','domain-controller','hypervisor','nas'].includes(n.type)?8:5.5);
+ const col=n=>n.kind=='internet'?'#ffffff':n.kind=='subnet'?'#2f3b48':n.kind=='l2device'?COLORS.switch:(COLORS[n.type]||'#777');
+ const eEls=edges.map(e=>{const l=mk('line',{stroke:e.kind=='member'?'#2c3743':e.kind=='switchport'||e.kind=='direct'?'#4fa3ff':e.kind=='wan'?'#ffffff':'#5a6878','stroke-width':e.kind=='member'?1:1.8,'stroke-dasharray':e.kind=='routed?'?'4 4':''});gE.append(l);
+  let t=null;if(e.label){t=mk('text',{'font-size':9});t.textContent=e.label;t.style.fill='#8b97a5';gE.append(t)}return [l,t]});
+ const nEls=nodes.map(n=>{const gg=mk('g',{style:'cursor:pointer'});const c=mk(n.kind=='subnet'?'rect':'circle',n.kind=='subnet'?{width:26,height:26,x:-13,y:-13,rx:5}:{r:rad(n)});
+  c.setAttribute('fill',col(n));c.setAttribute('stroke',n.kind=='subnet'?'#6cc3ff':'#0f1419');c.setAttribute('stroke-width',n.kind=='subnet'?1.5:1.2);gg.append(c);
+  const lines=String(n.label).split('\n');lines.forEach((ln,i)=>{const t=mk('text',{y:rad(n)+12+i*12,'text-anchor':'middle'});t.textContent=ln;if(n.kind=='host'&&deg[n.id]<=1&&many&&!['router','firewall','switch','domain-controller','hypervisor','nas','this-scanner'].includes(n.type))t.style.display='none';gg.append(t)});
+  const ti=mk('title',{});ti.textContent=String(n.label).replace(/\n/g,' · ')+(n.ip&&n.ip!=n.label?` (${n.ip})`:'')+(n.type?` — ${LABEL[n.type]||n.type}`:'');gg.append(ti);
+  gg.onclick=ev=>{ev.stopPropagation();showDetail(n.id)};gN.append(gg);return gg});
+ T.nodes=nodes;T.nEls=nEls;T.idx=idx;
+ // physics
+ function step(alpha){const N=nodes.length;
+  for(let i=0;i<N;i++){const a=nodes[i];for(let j=i+1;j<N;j++){const b=nodes[j];let dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+.01;if(d2>360000)continue;
+   const big=(a.kind!='host'?3:1)*(b.kind!='host'?3:1);const f=Math.min(1400*big/d2,10)*alpha;const d=Math.sqrt(d2);dx/=d;dy/=d;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f}}
+  edges.forEach(e=>{const a=nodes[idx[e.source]],b=nodes[idx[e.target]];const hub=Math.max(deg[e.source]||1,deg[e.target]||1);const L=e.kind=='member'?Math.max(40,17*Math.sqrt(hub)):e.kind=='switchport'?Math.max(50,14*Math.sqrt(hub)):130;
+   const da=deg[e.source]||1,db=deg[e.target]||1,str=.5/Math.min(da,db),ba=db/(da+db);
+   const dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy)||1,f=(d-L)/d*str*alpha;a.vx+=dx*f*ba;a.vy+=dy*f*ba;b.vx-=dx*f*(1-ba);b.vy-=dy*f*(1-ba)});
+  nodes.forEach(n=>{n.vx+=(W/2-n.x)*.003*alpha;n.vy+=(Hh/2-n.y)*.003*alpha;
+   const v=Math.hypot(n.vx,n.vy);if(v>25){n.vx*=25/v;n.vy*=25/v}if(!isFinite(n.vx)||!isFinite(n.vy)){n.vx=n.vy=0}
+   if(!n.fixed){n.x+=n.vx;n.y+=n.vy}n.vx*=.6;n.vy*=.6})}
+ function draw(){edges.forEach((e,i)=>{const a=nodes[idx[e.source]],b=nodes[idx[e.target]],[l,t]=eEls[i];l.setAttribute('x1',a.x);l.setAttribute('y1',a.y);l.setAttribute('x2',b.x);l.setAttribute('y2',b.y);
+   if(t){t.setAttribute('x',(a.x+b.x)/2);t.setAttribute('y',(a.y+b.y)/2-3)}});nodes.forEach((n,i)=>nEls[i].setAttribute('transform',`translate(${n.x},${n.y})`))}
+ let k=0,run=()=>{for(let s=0;s<3;s++)step(Math.max(.05,1-k/300));draw();if(++k<300)requestAnimationFrame(run);else fit()};
+ T.relayout=()=>{nodes.forEach(n=>n.fixed=false);seed();k=0;run()};
+ // pan/zoom/drag
+ let view={x:0,y:0,s:1};const apply=()=>g.setAttribute('transform',`translate(${view.x},${view.y}) scale(${view.s})`);
+ function fit(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;nodes.forEach(n=>{x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x);y1=Math.max(y1,n.y)});
+  const s=Math.min(W/(x1-x0+120),Hh/(y1-y0+120),2);view={s,x:W/2-s*(x0+x1)/2,y:Hh/2-s*(y0+y1)/2};apply()}
+ T.fit=fit;
+ svg.addEventListener('wheel',ev=>{ev.preventDefault();const r=svg.getBoundingClientRect(),mx=ev.clientX-r.left,my=ev.clientY-r.top,f=ev.deltaY<0?1.15:1/1.15;
+  view.x=mx-(mx-view.x)*f;view.y=my-(my-view.y)*f;view.s*=f;apply()},{passive:false});
+ let drag=null;svg.addEventListener('mousedown',ev=>{const gi=nEls.findIndex(e=>e.contains(ev.target));drag=gi>=0?{n:nodes[gi],sx:ev.clientX,sy:ev.clientY,ox:nodes[gi].x,oy:nodes[gi].y}:{pan:1,sx:ev.clientX,sy:ev.clientY,ox:view.x,oy:view.y}});
+ window.addEventListener('mousemove',ev=>{if(!drag)return;const dx=ev.clientX-drag.sx,dy=ev.clientY-drag.sy;if(drag.pan){view.x=drag.ox+dx;view.y=drag.oy+dy;apply()}else{drag.n.x=drag.ox+dx/view.s;drag.n.y=drag.oy+dy/view.s;drag.n.fixed=true;draw()}});
+ window.addEventListener('mouseup',()=>drag=null);svg.addEventListener('click',()=>$('#detail').style.display='none');
+ $('#tReset').onclick=()=>T.relayout();$('#tFit').onclick=fit;
+ let hid=false;$('#tHosts').onclick=()=>{hid=!hid;$('#tHosts').textContent=hid?'Show hosts':'Hide hosts';nodes.forEach((n,i)=>{if(n.kind=='host'&&deg[n.id]<=1&&!['router','firewall','switch','access-point','this-scanner'].includes(n.type))nEls[i].style.display=hid?'none':''});
+  edges.forEach((e,i)=>{if(e.kind=='member'){eEls[i][0].style.display=hid?'none':''}})};
+ $('#tSvg').onclick=()=>{const s=new XMLSerializer().serializeToString(svg).replace('<svg','<svg style="background:#171d24"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));a.download=`topology_${D.meta.site}.svg`;a.click()};
+ const used=[...new Set(nodes.filter(n=>n.kind=='host').map(n=>n.type))];
+ $('#tlegend').innerHTML=used.map(t=>`<span style="margin-right:10px"><i class=dot style="background:${COLORS[t]}"></i>${esc(LABEL[t]||t)}</span>`).join('')+' <span style="margin-right:10px">▢ subnet</span><span>— blue: switch port / L2 link · dashed: inferred</span>';
+ run();}
+function showDetail(id,center){topoInit();const h=HM[id],n=T.nodes[T.idx[id]],el=$('#detail');let o='';
+ if(h){o=`<h4><i class=dot style="background:${COLORS[h.type]}"></i>${esc(hname(h)||h.ip)}</h4><table class=kv>${[['IP',h.ip],['Subnet',h.subnet],['MAC',h.mac],['Vendor',h.vendor],['Type',h.type_label+(h.type_reasons.length?` (${h.type_reasons.slice(0,3).join(', ')})`:'')],['OS hint',h.os],['Model',h.model],['Virtual',h.virtual],
+ ['Hostnames',h.hostnames.join(', ')],['Switch port',h.switch_port],['VLANs',h.vlans.join(', ')],['NetBIOS',(h.netbios.names||[]).join(', ')],['mDNS',h.mdns_services.join(', ')],['SSDP',Object.values(h.ssdp||{}).join(' · ')],
+ ['SNMP',h.snmp.sysDescr?`${h.snmp.sysName||''} — ${String(h.snmp.sysDescr).slice(0,200)} (community ${h.snmp.community})`:''],['DHCP',Object.entries(h.dhcp).map(([k,v])=>k+': '+v).join(' · ')],['TTL',h.ttl||h.ttl_passive],['Found via',h.sources.join(', ')]]
+ .filter(r=>r[1]!=null&&r[1]!=='').map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`;
+ const ps=Object.entries(h.ports);if(ps.length)o+=`<p><b>Ports</b></p><table>${ps.map(([p,d])=>`<tr><td><b>${p}</b> ${esc(d.name)}</td><td class=muted>${esc([d.title,d.server,d.cert,d.banner,d['www-authenticate']].filter(Boolean).join(' · ').slice(0,200))}</td></tr>`).join('')}</table>`;}
+ else if(n){o=`<h4>${esc(n.label).replace(/\n/g,' · ')}</h4>`;if(n.kind=='subnet'){const hs=H.filter(x=>x.subnet==n.id.slice(4)).sort((a,b)=>ipn(a.ip)-ipn(b.ip));o+=hs.map(x=>`<div class=mono><i class=dot style="background:${COLORS[x.type]}"></i>${esc(x.ip)} ${esc(hname(x))}</div>`).join('')}
+  if(n.detail)o+=`<pre>${esc(JSON.stringify(n.detail,null,1))}</pre>`}
+ el.innerHTML=o;el.style.display='block';
+ if(center&&n){const svg=$('#topo');T.fit&&0;}
+}
+</script>
+</body>
+</html>

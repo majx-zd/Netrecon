@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             x:Class="NetReconDesk.Views.BrandSettingsView"
+             x:Name="Root"
+             x:DataType="vm:BrandSettingsViewModel">
+  <c:TilePanel x:Name="SetBrand" Title="Company details for client reports" Icon="{StaticResource IconReport}">
+    <StackPanel Spacing="10">
+      <TextBlock Classes="muted small" TextWrapping="Wrap"
+                 Text="Shown on the Client Report (Reports page): logo, name and contact on the cover and the last page, the color on the cover and headings. Empty fields are left out. Changes are saved as you type." />
+      <StackPanel>
+        <TextBlock Text="LOGO" Classes="label" />
+        <Grid ColumnDefinitions="210,12,*">
+          <Border Height="84" CornerRadius="6" Padding="10" Background="{Binding LogoBack}" BorderBrush="{DynamicResource PanelAlt}" BorderThickness="1">
+            <Panel>
+              <Image Source="{Binding Logo}" Stretch="Uniform" StretchDirection="DownOnly" />
+              <TextBlock Text="No logo" Foreground="#59626F" IsVisible="{Binding !HasLogo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Panel>
+          </Border>
+          <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Center">
+            <WrapPanel>
+              <Button Classes="ghost" Content="Choose picture…" Command="{Binding ChooseLogoCommand}" Margin="0,0,6,0" />
+              <Button Classes="ghost" Content="Remove" Command="{Binding RemoveLogoCommand}" IsVisible="{Binding HasLogo}" />
+            </WrapPanel>
+            <TextBlock Classes="muted small" TextWrapping="Wrap" Text="PNG or JPG. NetRecon keeps its own copy." />
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+      <TextBlock Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                 Foreground="{DynamicResource SevMedium}" TextWrapping="Wrap" FontSize="12.5" />
+      <Grid ColumnDefinitions="*,10,*">
+        <StackPanel>
+          <TextBlock Text="COMPANY NAME" Classes="label" />
+          <TextBox Text="{Binding Company}" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="CONTACT PERSON" Classes="label" />
+          <TextBox Text="{Binding Contact}" />
+        </StackPanel>
+      </Grid>
+      <Grid ColumnDefinitions="*,10,*">
+        <StackPanel>
+          <TextBlock Text="EMAIL" Classes="label" />
+          <TextBox Text="{Binding Email}" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="PHONE" Classes="label" />
+          <TextBox Text="{Binding Phone}" />
+        </StackPanel>
+      </Grid>
+      <Grid ColumnDefinitions="*,10,*">
+        <StackPanel>
+          <TextBlock Text="WEBSITE" Classes="label" />
+          <TextBox Text="{Binding Website}" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="ADDRESS" Classes="label" />
+          <TextBox Text="{Binding Address}" />
+        </StackPanel>
+      </Grid>
+      <StackPanel>
+        <TextBlock Text="COLOR" Classes="label" />
+        <WrapPanel>
+          <Border Width="32" Height="32" CornerRadius="6" Background="{Binding ColorBrush}" Margin="0,0,8,0" />
+          <TextBox Text="{Binding Color}" Width="110" Watermark="#1F4E79" Margin="0,0,12,0" />
+          <ItemsControl ItemsSource="{Binding Presets}" VerticalAlignment="Center">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Button Classes="ghost" Padding="3" ToolTip.Tip="{Binding}" AutomationProperties.Name="{Binding}"
+                        Command="{Binding #Root.((vm:BrandSettingsViewModel)DataContext).UseColorCommand}" CommandParameter="{Binding}">
+                  <Border Width="20" Height="20" CornerRadius="4" Background="{Binding}" />
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </WrapPanel>
+        <TextBlock IsVisible="{Binding !ColorOk}" Classes="small" Foreground="{DynamicResource SevMedium}" Text="Type a color as #RRGGBB, for example #1F4E79." Margin="0,4,0,0" />
+      </StackPanel>
+    </StackPanel>
+  </c:TilePanel>
+</UserControl>

@@ -1,0 +1,115 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             x:Class="NetReconDesk.Views.TrafficHistoryView"
+             x:DataType="vm:TrafficHistoryViewModel" FontSize="14">
+  <Grid ColumnDefinitions="290,*">
+    <!-- left: what is recorded -->
+    <c:TilePanel Title="Recorded devices" Icon="{StaticResource IconClock}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
+          <TextBlock Classes="muted small" TextWrapping="Wrap" LineHeight="18"
+                     Text="Reads the port counters every minute and keeps them for 13 months in the site folder. Runs only while NetRecon is open and the PC is awake, also when another site is selected." />
+          <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice}" HorizontalAlignment="Stretch" />
+          <TextBox Text="{Binding Host}" IsVisible="{Binding AskHost}" Watermark="192.168.1.2"
+                   ToolTip.Tip="Read with the SNMP v3 and community logins of this site from Vendor logins, and the communities from the Scan page." />
+          <Button Classes="accent" Command="{Binding AddCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LineIcon Data="{StaticResource IconPlay}" Width="14" Height="14" Foreground="{DynamicResource OnAccent}" />
+              <TextBlock Text="Record" />
+            </StackPanel>
+          </Button>
+          <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource SevMedium}"
+                     IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+        <Panel>
+          <TextBlock Text="Nothing is recorded at this site yet." IsVisible="{Binding !HasDevices}" Classes="muted small" HorizontalAlignment="Center" Margin="0,24,0,0" />
+          <ListBox Classes="plain" ItemsSource="{Binding Devices}" SelectedItem="{Binding Device}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:HistoryDevice">
+                <StackPanel Spacing="4" Background="Transparent" Margin="0,2,8,2">
+                  <DockPanel>
+                    <Ellipse Width="8" Height="8" Fill="{Binding Dot}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Enabled}" IsVisible="{Binding CanRecord}" OnContent="" OffContent="" MinWidth="0" Height="26" Margin="6,-4,0,0"
+                                  ToolTip.Tip="Record, or pause and keep the history" AutomationProperties.Name="Record this device" />
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                  </DockPanel>
+                  <TextBlock Text="{Binding Status}" Classes="muted small" TextWrapping="Wrap" />
+                  <Button Classes="link" Content="Record anyway" FontSize="12.5" Command="{Binding RecordAnywayCommand}" IsVisible="{Binding WrongNetwork}"
+                          ToolTip.Tip="For a site you reach over a VPN. The login or SNMP community is then sent to this address on whatever network this PC is on." />
+                  <Button Classes="link" Content="Delete" FontSize="12.5" Command="{Binding DeleteCommand}" IsVisible="{Binding !ConfirmDelete}" ToolTip.Tip="Stops the recording and deletes its history" />
+                  <Button Classes="link" Content="Click again to delete the history" FontSize="12.5" Command="{Binding DeleteCommand}" IsVisible="{Binding ConfirmDelete}" Foreground="{DynamicResource SevCritical}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Panel>
+      </DockPanel>
+    </c:TilePanel>
+
+    <Grid Grid.Column="1" RowDefinitions="Auto,*,330">
+      <c:TilePanel>
+        <WrapPanel>
+          <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2,14,2">
+            <RadioButton Theme="{StaticResource {x:Type ToggleButton}}" Classes="chip" GroupName="period" Content="Day" IsChecked="{Binding IsDay}" />
+            <RadioButton Theme="{StaticResource {x:Type ToggleButton}}" Classes="chip" GroupName="period" Content="Week" IsChecked="{Binding IsWeek}" />
+            <RadioButton Theme="{StaticResource {x:Type ToggleButton}}" Classes="chip" GroupName="period" Content="Month" IsChecked="{Binding IsMonth}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2,14,2">
+            <Button Classes="ghost" Content="‹" Padding="10,3" Command="{Binding EarlierCommand}" IsEnabled="{Binding CanBack}" ToolTip.Tip="Earlier" AutomationProperties.Name="Earlier" />
+            <Button Classes="ghost" Content="›" Padding="10,3" Command="{Binding LaterCommand}" IsEnabled="{Binding CanForward}" ToolTip.Tip="Later" AutomationProperties.Name="Later" />
+            <TextBlock Text="{Binding Range}" FontSize="12.5" VerticalAlignment="Center" Margin="6,0,0,0" />
+          </StackPanel>
+          <CheckBox Content="Busiest first" IsChecked="{Binding BusiestFirst}" Margin="0,0,12,0" />
+          <CheckBox Content="Virtual ports" ToolTip.Tip="Also list VLANs, bridges, PPPoE and tunnels." IsChecked="{Binding ShowVirtual}" />
+        </WrapPanel>
+      </c:TilePanel>
+
+      <c:TilePanel Grid.Row="1" Title="Ports" Icon="{StaticResource IconPort}">
+        <Panel>
+          <TextBlock Text="{Binding EmptyText}" IsVisible="{Binding !HasRows}" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420" />
+          <DockPanel IsVisible="{Binding HasRows}">
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,60,76,76,84,84,74" Margin="8,0,40,4">
+              <TextBlock Text="PORT" Classes="label" />
+              <TextBlock Grid.Column="1" Text="SPEED" Classes="label" Margin="10,0,0,4" />
+              <TextBlock Grid.Column="2" Text="TOTAL IN" Classes="label" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="3" Text="TOTAL OUT" Classes="label" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="4" Text="PEAK IN" Classes="label" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="5" Text="PEAK OUT" Classes="label" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="6" Text="TREND" Classes="label" HorizontalAlignment="Right" ToolTip.Tip="{Binding ChangeHint}" />
+            </Grid>
+            <ListBox Classes="plain" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:HistoryRow">
+                  <Grid ColumnDefinitions="*,60,76,76,84,84,74" Background="Transparent" Margin="0,0,16,0">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" ClipToBounds="True">
+                      <TextBlock Text="{Binding Name}" FontSize="13" />
+                      <TextBlock Text="{Binding Note}" Classes="muted small" VerticalAlignment="Center" ToolTip.Tip="{Binding Note}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding Speed}" Margin="10,0,0,0" Classes="muted" FontSize="12.5" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding TotalIn}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Text="{Binding TotalOut}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="4" Text="{Binding PeakIn}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="5" Text="{Binding PeakOut}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="6" Text="{Binding ChangeText}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Panel>
+      </c:TilePanel>
+
+      <c:TilePanel Grid.Row="2" Title="{Binding Title}" Icon="{StaticResource IconPing}">
+        <c:TilePanel.HeaderRight>
+          <ComboBox ItemsSource="{Binding Lines}" SelectedItem="{Binding Line}" Width="120" ToolTip.Tip="Average rate, or the highest minute of each point" />
+        </c:TilePanel.HeaderRight>
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Bottom" Text="{Binding Detail}" Classes="muted" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0" />
+          <c:TimeChart Data="{Binding Data}" />
+        </DockPanel>
+      </c:TilePanel>
+    </Grid>
+  </Grid>
+</UserControl>

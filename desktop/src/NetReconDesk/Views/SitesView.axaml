@@ -1,0 +1,190 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:svc="using:NetReconDesk.Services"
+             xmlns:c="using:NetReconDesk.Controls"
+             xmlns:local="using:NetReconDesk.Views"
+             x:Class="NetReconDesk.Views.SitesView"
+             x:DataType="vm:SitesViewModel">
+  <Grid ColumnDefinitions="420,*">
+    <c:TilePanel Grid.Column="0" Title="Customers / sites" Icon="{StaticResource IconSites}">
+      <c:TilePanel.HeaderRight>
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Button Classes="accent" Content="+ Add site" Padding="10,3" FontSize="12" Command="{Binding StartAddCommand}"
+                  ToolTip.Tip="Create a new customer / site. The app switches to it so you can scan it or plan its rack." />
+          <Button Classes="link" Content="Import site…" Command="{Binding ImportSiteCommand}" IsEnabled="{Binding Idle}" FontSize="12" ToolTip.Tip="Open a site file (.nrsite) that a colleague made with Export site" />
+          <Button Classes="link" Command="{Binding RefreshCommand}"><c:LineIcon Data="{StaticResource IconRefresh}" Width="14" Height="14" Foreground="{DynamicResource Accent}" /></Button>
+        </StackPanel>
+      </c:TilePanel.HeaderRight>
+      <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Tint}" Padding="10" Margin="0,0,0,8" IsVisible="{Binding Adding}"
+                BorderBrush="{DynamicResource Accent}" BorderThickness="1" CornerRadius="6">
+          <StackPanel Spacing="8">
+            <TextBlock Text="New site" FontWeight="SemiBold" />
+            <TextBox x:Name="NewSiteBox" Text="{Binding NewSiteName}" Watermark="Customer or site name, e.g. main-office">
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding AddSiteCommand}" />
+                <KeyBinding Gesture="Escape" Command="{Binding CancelAddCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+              <Button Classes="ghost" Content="Cancel" Padding="10,3" Command="{Binding CancelAddCommand}" />
+              <Button Classes="accent" Content="Create and open" Padding="10,3" Command="{Binding AddSiteCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Tint}" Padding="10" Margin="0,0,0,8" IsVisible="{Binding Importing}"
+                BorderBrush="{DynamicResource Accent}" BorderThickness="1" CornerRadius="6">
+          <StackPanel Spacing="8">
+            <TextBlock Text="{Binding ImportTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ImportInfo}" Classes="muted small" TextWrapping="Wrap" />
+            <TextBlock Text="SITE NAME" Classes="label" />
+            <TextBox Text="{Binding ImportName}" IsEnabled="{Binding Idle}" Watermark="Name of the site here" />
+            <StackPanel IsVisible="{Binding ImportExists}" Spacing="2">
+              <TextBlock Text="You have this site already. Missing scans, configs and reports are added, nothing is deleted. Type another name to keep the two apart."
+                         TextWrapping="Wrap" FontSize="12" />
+              <CheckBox IsChecked="{Binding ImportTakeState}" IsEnabled="{Binding Idle}" FontSize="12"
+                        ToolTip.Tip="Your own versions are kept in a before-import folder inside the site folder">
+                <TextBlock Text="Replace my rack, map, notes, alerts and favorites with those of the file" TextWrapping="Wrap" />
+              </CheckBox>
+            </StackPanel>
+            <StackPanel IsVisible="{Binding ImportHasLogins}" Spacing="4">
+              <TextBlock Text="PASSWORD OF THE FILE" Classes="label" />
+              <TextBox Text="{Binding ImportPassword}" IsEnabled="{Binding Idle}" PasswordChar="●" Watermark="empty = import without logins" />
+            </StackPanel>
+            <TextBlock Text="{Binding ImportStatus}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource DangerText}"
+                       IsVisible="{Binding ImportStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" IsEnabled="{Binding Idle}">
+              <Button Classes="ghost" Content="Cancel" Padding="10,3" Command="{Binding CancelImportCommand}" />
+              <Button Classes="accent" Content="{Binding ImportButton}" Padding="10,3" Command="{Binding RunImportCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <TextBox DockPanel.Dock="Top" Text="{Binding Filter}" Watermark="Filter sites…" Margin="0,0,0,8" />
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Spacing="2">
+          <TextBlock Text="{Binding Status}" Classes="muted small" TextWrapping="Wrap" />
+          <Button Classes="link" Content="Import a scan folder…" Command="{Binding ImportCommand}" FontSize="11.5" ToolTip.Tip="Import a netrecon_&lt;site&gt;_&lt;date&gt; folder from the stand-alone exe or the Python version" />
+          <Button Classes="link" Command="{Binding OpenRootCommand}" FontSize="11.5">
+            <TextBlock Text="{Binding RootText}" TextTrimming="CharacterEllipsis" />
+          </Button>
+        </StackPanel>
+        <ListBox Classes="plain" ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:SiteVm">
+              <Grid ColumnDefinitions="*,90,Auto" Margin="0,2">
+                <StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" />
+                    <Border Background="#2E7D32" CornerRadius="3" Padding="5,0" VerticalAlignment="Center" IsVisible="{Binding IsCurrent}"
+                            ToolTip.Tip="All pages (Overview, Devices, Security, Topology, Rack, Monitoring) show this site">
+                      <TextBlock Text="ACTIVE" FontSize="9.5" FontWeight="Bold" Foreground="White" />
+                    </Border>
+                  </StackPanel>
+                  <TextBlock Classes="muted small"><Run Text="{Binding ScanCount}" /><Run Text=" scans · " /><Run Text="{Binding LastText}" /></TextBlock>
+                </StackPanel>
+                <c:SparkChart Grid.Column="1" Values="{Binding ScoreHistory}" MinValue="0" MaxValue="100" Height="30" Margin="6,0" IsVisible="{Binding HasHistory}" LineColor="{DynamicResource ChartBlueColor}" />
+                <Border Grid.Column="2" Classes="chip" VerticalAlignment="Center"><TextBlock Text="{Binding GradeText}" FontSize="12" FontWeight="SemiBold" /></Border>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </c:TilePanel>
+
+    <c:TilePanel Grid.Column="1" Title="{Binding SelectedSite.Name, FallbackValue='Scans'}" Icon="{StaticResource IconClock}">
+      <c:TilePanel.HeaderRight>
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Button Classes="link" Content="Scan this site" Command="{Binding ScanSiteCommand}" FontSize="12" IsVisible="{Binding SelectedSite, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Button Classes="link" Content="Export site…" Command="{Binding StartExportCommand}" IsEnabled="{Binding Idle}" FontSize="12" IsVisible="{Binding SelectedSite, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  ToolTip.Tip="Save everything of this site in one file for a colleague" />
+          <Button Classes="link" Content="Open site folder" Command="{Binding OpenSiteFolderCommand}" FontSize="12" />
+        </StackPanel>
+      </c:TilePanel.HeaderRight>
+      <DockPanel>
+      <Border DockPanel.Dock="Top" Background="{DynamicResource Tint}" Padding="12" Margin="0,0,0,10" IsVisible="{Binding Exporting}"
+              BorderBrush="{DynamicResource Accent}" BorderThickness="1" CornerRadius="6">
+        <StackPanel Spacing="8">
+          <TextBlock FontWeight="SemiBold"><Run Text="Export " /><Run Text="{Binding ExportSite}" /></TextBlock>
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                     Text="One .nrsite file with the rack and network plan, map, scans, device audits, config backups, alerts, favorites, notes and reports. A colleague opens it with Import site. It describes the customer's whole network, so send it like any confidential document." />
+          <CheckBox IsChecked="{Binding ExportLogins}" IsEnabled="{Binding Idle}">
+            <TextBlock Text="Include logins and passwords" />
+          </CheckBox>
+          <TextBlock Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding !ExportLogins}"
+                     Text="Without this, vendor logins go without user name and password, and config backups that may hold passwords stay out: everything except MikroTik backups made without passwords." />
+          <StackPanel IsVisible="{Binding ExportLogins}" Spacing="6">
+            <TextBlock Classes="muted small" TextWrapping="Wrap"
+                       Text="Adds this site's saved logins and all config backups, encrypted with the password you type here. Tell it to your colleague separately. NetRecon can't recover it." />
+            <WrapPanel>
+              <TextBox Text="{Binding ExportPassword}" IsEnabled="{Binding Idle}" PasswordChar="●" Watermark="password for the file" Width="220" Margin="0,0,8,4" />
+              <TextBox Text="{Binding ExportPassword2}" IsEnabled="{Binding Idle}" PasswordChar="●" Watermark="repeat it" Width="220" Margin="0,0,0,4" />
+            </WrapPanel>
+          </StackPanel>
+          <TextBlock Text="{Binding ExportStatus}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource DangerText}"
+                     IsVisible="{Binding ExportStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" IsEnabled="{Binding Idle}">
+            <Button Classes="ghost" Content="Cancel" Padding="10,3" Command="{Binding CancelExportCommand}" />
+            <Button Classes="accent" Content="Export to file…" Padding="10,3" Command="{Binding ExportCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Panel>
+      <StackPanel Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420"
+                  IsVisible="{Binding !SelectedSite.HasScans, FallbackValue=False}">
+        <TextBlock Text="No scans for this site yet" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                   Text="The site is active, so every page now works on it. Run a scan from this site's network, or open Rack / Ports to plan its rack and VLANs before you go on site." />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+          <Button Classes="accent" Content="Scan this site" Padding="12,5" Command="{Binding ScanSiteCommand}" />
+          <Button Classes="ghost" Content="Plan its rack" Padding="12,5" Command="{Binding PlanRackCommand}" />
+        </StackPanel>
+      </StackPanel>
+      <DockPanel IsVisible="{Binding SelectedSite.HasScans, FallbackValue=True}">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="140,90,70,80,70,*" Margin="8,0,8,4">
+          <TextBlock Text="WHEN" Classes="label" />
+          <TextBlock Grid.Column="1" Text="PROFILE" Classes="label" />
+          <TextBlock Grid.Column="2" Text="DEVICES" Classes="label" />
+          <TextBlock Grid.Column="3" Text="SECURITY" Classes="label" />
+          <TextBlock Grid.Column="4" Text="FINDINGS" Classes="label" />
+        </Grid>
+        <ListBox Classes="plain" ItemsSource="{Binding SelectedSite.Scans, FallbackValue={x:Null}}" SelectedItem="{Binding SelectedScan}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="svc:ScanSummary">
+              <Grid ColumnDefinitions="140,90,70,80,70,*">
+                <TextBlock Text="{Binding When}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Profile}" Classes="muted" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding Hosts}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="3" Text="{Binding ScoreText}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="4" Text="{Binding Findings}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+                  <Button Classes="accent" Content="Open" Padding="10,3"
+                          Command="{Binding $parent[local:SitesView].((vm:SitesViewModel)DataContext).LoadCommand}" CommandParameter="{Binding}" />
+                  <Button Classes="ghost" Content="Report" Padding="10,3"
+                          Command="{Binding $parent[local:SitesView].((vm:SitesViewModel)DataContext).OpenReportCommand}" CommandParameter="{Binding}" />
+                  <Button Classes="ghost" Padding="8,3" ToolTip.Tip="Open folder"
+                          Command="{Binding $parent[local:SitesView].((vm:SitesViewModel)DataContext).OpenFolderCommand}" CommandParameter="{Binding}">
+                    <c:LineIcon Data="{StaticResource IconFolder}" Width="14" Height="14" />
+                  </Button>
+                  <Button Classes="ghost" Padding="8,3" ToolTip.Tip="Delete this scan (folder is removed)">
+                    <c:LineIcon Data="{StaticResource IconTrash}" Width="14" Height="14" Foreground="{DynamicResource ChartRed}" />
+                    <Button.Flyout>
+                      <Flyout>
+                        <StackPanel Spacing="8" Width="220">
+                          <TextBlock Text="Delete this scan folder?" TextWrapping="Wrap" />
+                          <Button Classes="danger" Content="Delete" HorizontalAlignment="Right"
+                                  Command="{Binding $parent[local:SitesView].((vm:SitesViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}" />
+                        </StackPanel>
+                      </Flyout>
+                    </Button.Flyout>
+                  </Button>
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+      </Panel>
+      </DockPanel>
+    </c:TilePanel>
+  </Grid>
+</UserControl>

@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vw="using:NetReconDesk.Views"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             x:Class="NetReconDesk.Views.MonitoringView"
+             x:DataType="vm:MonitoringViewModel">
+  <Grid ColumnDefinitions="340,*">
+    <!-- controls -->
+    <c:TilePanel Grid.Column="0" Title="Monitoring" Icon="{StaticResource IconClock}" Margin="0,0,6,0">
+      <StackPanel Spacing="12">
+        <TextBlock TextWrapping="Wrap" Classes="muted small" LineHeight="18"
+                   Text="Re-scan a site on a schedule and flag what changed since last time: new and vanished devices, newly open ports, and new security findings. Scans run only while NetRecon is open." />
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="SITE" Classes="label" />
+          <ComboBox ItemsSource="{Binding Sites}" SelectedItem="{Binding Site}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,10,*">
+          <StackPanel Spacing="4">
+            <TextBlock Text="PROFILE" Classes="label" />
+            <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding Profile}" HorizontalAlignment="Stretch" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" Spacing="4">
+            <TextBlock Text="EVERY (MINUTES)" Classes="label" />
+            <NumericUpDown Value="{Binding IntervalMinutes}" Minimum="5" Maximum="1440" Increment="15" FormatString="0" />
+          </StackPanel>
+        </Grid>
+
+        <Grid ColumnDefinitions="*,8,*">
+          <Button Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,9"
+                  Command="{Binding StartMonitoringCommand}" IsVisible="{Binding !Enabled}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LineIcon Data="{StaticResource IconPlay}" Width="14" Height="14" Foreground="{DynamicResource OnAccent}" />
+              <TextBlock Text="Start monitoring" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,9"
+                  Command="{Binding StopMonitoringCommand}" IsVisible="{Binding Enabled}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LineIcon Data="{StaticResource IconStop}" Width="14" Height="14" />
+              <TextBlock Text="Stop monitoring" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="2" Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,9"
+                  Command="{Binding RunNowCommand}" IsVisible="{Binding Windows}" Content="Re-scan now" />
+        </Grid>
+        <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                Command="{Binding CompareLatestCommand}" Content="Compare last two scans"
+                ToolTip.Tip="Diff the two most recent existing scans of this site without running a new scan." />
+
+        <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10">
+          <StackPanel Spacing="4">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{DynamicResource ChartGreen}" IsVisible="{Binding Enabled}" />
+              <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{DynamicResource Idle}" IsVisible="{Binding !Enabled}" />
+              <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12.5" VerticalAlignment="Center" />
+            </StackPanel>
+            <vw:ScanProgress DataContext="{Binding Progress}" IsVisible="{Binding Active}" Margin="0,4,0,0" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <TextBlock Text="{Binding LastRunText}" Classes="muted small" />
+              <TextBlock Text="{Binding NextRunText}" Classes="muted small" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <TextBlock TextWrapping="Wrap" Classes="muted small" IsVisible="{Binding !Windows}"
+                   Text="This machine isn't Windows, so new scans can't run here. &quot;Compare last two scans&quot; still works on existing scans." />
+      </StackPanel>
+    </c:TilePanel>
+
+    <!-- change history -->
+    <c:TilePanel Grid.Column="1" Title="Changes">
+      <Panel>
+        <StackPanel IsVisible="{Binding !HasHistory}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
+          <c:LineIcon Data="{StaticResource IconClock}" Width="34" Height="34" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" />
+          <TextBlock Text="No changes recorded yet." Classes="muted" HorizontalAlignment="Center" />
+          <TextBlock Text="Start monitoring, or compare the last two scans, and changes show up here." Classes="muted small" HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="320" TextAlignment="Center" />
+        </StackPanel>
+        <ScrollViewer IsVisible="{Binding HasHistory}">
+          <ItemsControl ItemsSource="{Binding Runs}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MonitorRunVm">
+                <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12" Margin="0,0,0,8" BorderThickness="3,0,0,0" BorderBrush="{Binding Brush}">
+                  <StackPanel Spacing="6">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding When}" Classes="muted small" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Items}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ChangeItemVm">
+                          <Grid ColumnDefinitions="64,*" Margin="0,2">
+                            <Border CornerRadius="4" Padding="5,1" Height="18" VerticalAlignment="Top" Background="{Binding Brush}" HorizontalAlignment="Left">
+                              <TextBlock Text="{Binding Tag}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="4,0,0,0">
+                              <TextBlock Text="{Binding C.Headline}" FontSize="12.5" TextWrapping="Wrap" />
+                              <TextBlock Text="{Binding C.Detail}" Classes="muted small" TextWrapping="Wrap"
+                                         IsVisible="{Binding C.Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Panel>
+    </c:TilePanel>
+  </Grid>
+</UserControl>

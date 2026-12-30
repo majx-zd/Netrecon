@@ -1,0 +1,155 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             xmlns:local="using:NetReconDesk.Views"
+             x:Class="NetReconDesk.Views.SecurityView"
+             x:DataType="vm:SecurityViewModel">
+
+  <Grid RowDefinitions="Auto,*">
+    <Border IsVisible="{Binding HasScan}" Margin="6,0,6,4">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+          <Button Classes="danger" Command="{Binding Scan.StopCommand}" IsVisible="{Binding Scan.IsRunning}">
+            <TextBlock Text="{Binding Scan.StopRequested, Converter={x:Static local:Conv.StopLabel}}" />
+          </Button>
+          <Button Classes="accent" Command="{Binding Scan.RescanSecurityCommand}"
+                  ToolTip.Tip="Scan this site again at the same depth as the last scan, with the security audit">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:LineIcon Data="{StaticResource IconRefresh}" Width="14" Height="14" Foreground="{DynamicResource OnAccent}" />
+              <TextBlock Text="Rescan" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <Panel VerticalAlignment="Center" Margin="0,0,12,0">
+          <TextBlock IsVisible="{Binding !Scan.IsRunning}" TextWrapping="Wrap">
+            <Run Text="{Binding AuditText}" Foreground="{DynamicResource Muted}" /><Run Text="   " /><Run Text="{Binding Scan.RescanNote}" />
+          </TextBlock>
+          <DockPanel IsVisible="{Binding Scan.IsRunning}">
+            <local:ScanProgress DockPanel.Dock="Left" DataContext="{Binding Scan.Progress}" Width="190" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <TextBlock TextTrimming="CharacterEllipsis">
+              <Run Text="Scanning…" /><Run Text="  " /><Run Text="{Binding Scan.Elapsed}" /><Run Text="  " /><Run Text="{Binding Scan.Stage}" Foreground="{DynamicResource Muted}" />
+            </TextBlock>
+          </DockPanel>
+        </Panel>
+      </DockPanel>
+    </Border>
+  <Panel Grid.Row="1">
+    <local:NoScanHint IsVisible="{Binding !HasScan}" />
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+      <StackPanel.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="HasScan" />
+          <Binding Path="!HasAudit" />
+        </MultiBinding>
+      </StackPanel.IsVisible>
+      <TextBlock Text="This scan has no security audit" Classes="h2" HorizontalAlignment="Center" />
+      <TextBlock Text="Run a standard or deep scan (or quick with “Security audit” ticked)." Classes="muted" HorizontalAlignment="Center" />
+    </StackPanel>
+    <Grid RowDefinitions="Auto,*" IsVisible="{Binding HasAudit}">
+      <Grid ColumnDefinitions="1.7*,*,*,*,*,1.6*">
+        <c:TilePanel Grid.Column="0" Title="Overall score" Icon="{StaticResource IconSecurity}">
+          <Grid ColumnDefinitions="120,*">
+            <c:ScoreGauge Value="{Binding Score}" Grade="{Binding Grade}" Width="112" Height="112" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10" Margin="8,0,0,0">
+              <Button Classes="link" Content="Export report (PDF / Excel / Word / TXT) ↗" Command="{Binding ExportReportCommand}" ToolTip.Tip="Reports page: network state, security status, vulnerabilities and before / after fixes" />
+              <Button Classes="link" Content="HTML report ↗" Command="{Binding OpenReportCommand}" ToolTip.Tip="Opens report.html from the engine" />
+              <Button Classes="link" Content="Findings CSV ↗" Command="{Binding OpenCsvCommand}" />
+            </StackPanel>
+          </Grid>
+        </c:TilePanel>
+        <Button Grid.Column="1" Classes="tile" Tag="critical" Click="OnLevelClick" ToolTip.Tip="Show all critical issues together. Ctrl+click adds this level to the list.">
+          <c:TilePanel Title="Critical" Classes.on="{Binding CriticalOn}">
+            <TextBlock Text="{Binding Critical}" Classes="big" Foreground="{DynamicResource SevCritical}" />
+          </c:TilePanel>
+        </Button>
+        <Button Grid.Column="2" Classes="tile" Tag="high" Click="OnLevelClick" ToolTip.Tip="Show all high issues together. Ctrl+click adds this level to the list.">
+          <c:TilePanel Title="High" Classes.on="{Binding HighOn}">
+            <TextBlock Text="{Binding High}" Classes="big" Foreground="{DynamicResource SevHigh}" />
+          </c:TilePanel>
+        </Button>
+        <Button Grid.Column="3" Classes="tile" Tag="medium" Click="OnLevelClick" ToolTip.Tip="Show all medium issues together. Ctrl+click adds this level to the list.">
+          <c:TilePanel Title="Medium" Classes.on="{Binding MediumOn}">
+            <TextBlock Text="{Binding Medium}" Classes="big" Foreground="{DynamicResource SevMedium}" />
+          </c:TilePanel>
+        </Button>
+        <Button Grid.Column="4" Classes="tile" Tag="low" Click="OnLevelClick" ToolTip.Tip="Show all low issues together. Ctrl+click adds this level to the list.">
+          <c:TilePanel Title="Low" Classes.on="{Binding LowOn}">
+            <TextBlock Text="{Binding Low}" Classes="big" Foreground="{DynamicResource SevLow}" />
+          </c:TilePanel>
+        </Button>
+        <c:TilePanel Grid.Column="5" Title="Firewall / egress" Icon="{StaticResource IconNetwork}">
+          <TextBlock Text="{Binding EgressText, TargetNullValue='egress test not run'}" TextWrapping="Wrap" Classes="small" />
+        </c:TilePanel>
+      </Grid>
+
+      <c:TilePanel Grid.Row="1" Title="{Binding IssuesTitle}" Icon="{StaticResource IconAlert}" IsVisible="{Binding HasLevels}">
+        <c:TilePanel.HeaderRight>
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock Text="{Binding IssuesText}" Classes="muted small" VerticalAlignment="Center" />
+            <Button Classes="ghost" Content="Back to overview" Command="{Binding ShowAllCommand}" />
+          </StackPanel>
+        </c:TilePanel.HeaderRight>
+        <DockPanel>
+          <TextBox DockPanel.Dock="Top" Text="{Binding IssueSearch}" Watermark="Search device or issue…" Margin="0,0,0,10" />
+          <Panel>
+            <TextBlock Text="No issues to show here" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding NoIssues}" />
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding Issues}" ItemTemplate="{StaticResource FindingCard}" Margin="0,0,8,0" />
+            </ScrollViewer>
+          </Panel>
+        </DockPanel>
+      </c:TilePanel>
+
+      <Grid Grid.Row="1" ColumnDefinitions="*,*" IsVisible="{Binding !HasLevels}">
+        <c:TilePanel Grid.Column="0" Title="Top actions &amp; network findings" Icon="{StaticResource IconAlert}">
+          <ScrollViewer>
+            <StackPanel Margin="0,0,8,0">
+              <TextBlock Text="TOP 10 ACTIONS" Classes="label" />
+              <ItemsControl ItemsSource="{Binding Top}" ItemTemplate="{StaticResource FindingCard}" />
+              <TextBlock Text="NETWORK, FIREWALL &amp; WI-FI" Classes="label" Margin="0,12,0,4" />
+              <ItemsControl ItemsSource="{Binding Network}" ItemTemplate="{StaticResource FindingCard}" />
+            </StackPanel>
+          </ScrollViewer>
+        </c:TilePanel>
+
+        <c:TilePanel Grid.Column="1" Title="Devices" Icon="{StaticResource IconDevices}">
+          <c:TilePanel.HeaderRight>
+            <TextBlock Text="{Binding DeviceCountText}" Classes="muted small" VerticalAlignment="Center" />
+          </c:TilePanel.HeaderRight>
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,8,120,8,Auto" Margin="0,0,0,10">
+              <TextBox Text="{Binding Search}" Watermark="Search device or finding…" />
+              <ComboBox Grid.Column="2" ItemsSource="{Binding SeverityLevels}" SelectedItem="{Binding MinSeverity}" HorizontalAlignment="Stretch" ToolTip.Tip="Minimum severity" />
+              <CheckBox Grid.Column="4" Content="Hide clean" IsChecked="{Binding HideClean}" />
+            </Grid>
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding Devices}" Margin="0,0,8,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DeviceSecurityVm">
+                    <Border Background="{DynamicResource WindowBg}" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+                      <StackPanel Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <StackPanel>
+                            <TextBlock Text="{Binding Header}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Sub}" Classes="muted small" TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                          <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                            <TextBlock Text="{Binding ScoreText}" FontSize="20" FontWeight="Bold" Foreground="{Binding ScoreBrush}" HorizontalAlignment="Right" />
+                            <TextBlock Text="{Binding CountText}" Classes="muted small" HorizontalAlignment="Right" />
+                          </StackPanel>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource FindingCard}" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </c:TilePanel>
+      </Grid>
+    </Grid>
+  </Panel>
+  </Grid>
+</UserControl>

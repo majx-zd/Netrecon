@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             x:Class="NetReconDesk.Views.CableEditor"
+             x:DataType="vm:RackViewModel">
+  <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12,8">
+    <StackPanel Spacing="6">
+      <TextBlock Text="{Binding CableEditTitle}" FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap" />
+      <WrapPanel IsVisible="{Binding HasCableEdit}">
+        <StackPanel Margin="0,0,10,4" Spacing="2" IsVisible="{Binding IsSingleCableEdit}">
+          <TextBlock Text="LABEL" Classes="label" />
+          <TextBox x:Name="LabelBox" Text="{Binding CableLabel}" Watermark="C-001" Width="100" FontSize="12" ToolTip.Tip="The text on the cable's own label" />
+        </StackPanel>
+        <StackPanel Margin="0,0,10,4" Spacing="2">
+          <TextBlock Text="TYPE" Classes="label" />
+          <ComboBox ItemsSource="{Binding CableTypes}" SelectedItem="{Binding CableType}" PlaceholderText="(different)" Width="190" FontSize="12" />
+        </StackPanel>
+        <StackPanel Margin="0,0,10,4" Spacing="2">
+          <TextBlock Text="COLOUR" Classes="label" />
+          <ComboBox ItemsSource="{Binding CableJackets}" SelectedItem="{Binding CableJacket}" PlaceholderText="(different)" Width="140" FontSize="12"
+                    ToolTip.Tip="Colour of the real cable. The rack draws it when the cable colour box above the rack is set to &quot;real cable&quot;.">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:CableColorOption">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Border Width="11" Height="11" CornerRadius="2" Background="{Binding Swatch}" BorderBrush="{DynamicResource Muted}" BorderThickness="1" IsVisible="{Binding HasSwatch}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Text}" />
+                </StackPanel>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+        <StackPanel Margin="0,0,10,4" Spacing="2">
+          <TextBlock Text="LENGTH" Classes="label" />
+          <TextBox Text="{Binding CableLength}" Watermark="{Binding CableLengthMark}" Width="90" FontSize="12" ToolTip.Tip="Metres. You can also type 50 cm or 10 ft." />
+        </StackPanel>
+        <StackPanel Margin="0,0,10,4" Spacing="2" IsVisible="{Binding IsSingleCableEdit}">
+          <TextBlock Text="PATCH PANEL PORT" Classes="label" />
+          <TextBox Text="{Binding CablePanelPort}" Watermark="{Binding CablePanelMark}" Width="210" FontSize="12"
+                   ToolTip.Tip="Leave it empty when the cable is drawn to a patch panel in the rack: the port is filled in from there and follows the cable." />
+        </StackPanel>
+        <StackPanel Margin="0,0,10,4" Spacing="2">
+          <TextBlock Text="NOTES" Classes="label" />
+          <TextBox Text="{Binding CableNotes}" Watermark="{Binding CableNotesMark}" Width="300" FontSize="12" />
+        </StackPanel>
+      </WrapPanel>
+      <TextBlock Text="{Binding CableLengthHint}" Foreground="{DynamicResource DangerText}" FontSize="12"
+                 IsVisible="{Binding CableLengthHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+  </Border>
+</UserControl>

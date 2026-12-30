@@ -1,0 +1,185 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vw="using:NetReconDesk.Views"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             x:Class="NetReconDesk.Views.ScheduleView"
+             x:DataType="vm:ScheduleViewModel">
+  <Grid ColumnDefinitions="440,*">
+    <!-- left: the schedules, or the form of one -->
+    <c:TilePanel Grid.Column="0" Title="Scheduled scans" Icon="{StaticResource IconCalendar}" Margin="0,0,6,0">
+      <Panel>
+        <DockPanel IsVisible="{Binding !Editing}">
+          <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,12">
+            <TextBlock Classes="muted small" TextWrapping="Wrap" LineHeight="18"
+                       Text="Scans a site at set times, saves a report in its reports folder and can email it. Runs only while NetRecon is open and the PC is awake." />
+            <Button Classes="accent" Content="+ Add schedule" Command="{Binding AddCommand}" />
+            <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource SevMedium}"
+                       IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+          <Panel>
+            <TextBlock IsVisible="{Binding !HasSchedules}" Text="No schedules yet." Classes="muted" HorizontalAlignment="Center" Margin="0,40,0,0" />
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding Schedules}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ScheduleRow">
+                    <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12" Margin="0,0,10,8">
+                      <StackPanel Spacing="6">
+                        <DockPanel>
+                          <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Enabled}" OnContent="" OffContent="" MinWidth="0" Height="26" Margin="8,-4,0,0" ToolTip.Tip="Turn this schedule on or off" />
+                          <TextBlock DockPanel.Dock="Right" Text="{Binding Next}" Classes="muted small" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Site}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding What}" FontSize="12.5" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Mail}" Classes="muted small" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                          <Button Classes="link" Content="Run now" Command="{Binding RunNowCommand}" ToolTip.Tip="Does everything the schedule does, including the email" />
+                          <Button Classes="link" Content="Edit" Command="{Binding EditCommand}" />
+                          <Button Classes="link" Content="Delete" Command="{Binding DeleteCommand}" IsVisible="{Binding !ConfirmDelete}" />
+                          <Button Classes="link" Content="Click again to delete" Command="{Binding DeleteCommand}" IsVisible="{Binding ConfirmDelete}" Foreground="{DynamicResource SevCritical}" />
+                        </StackPanel>
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Panel>
+        </DockPanel>
+
+        <DockPanel IsVisible="{Binding Editing}">
+          <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
+            <TextBlock Text="{Binding FormError}" TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource SevCritical}"
+                       IsVisible="{Binding FormError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="accent" Content="Save schedule" Command="{Binding SaveCommand}" />
+              <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" />
+            </StackPanel>
+          </StackPanel>
+          <ScrollViewer>
+            <StackPanel Spacing="12" Margin="0,0,12,0">
+              <TextBlock Text="{Binding FormTitle}" FontWeight="SemiBold" FontSize="15" />
+              <Grid ColumnDefinitions="*,10,130">
+                <StackPanel>
+                  <TextBlock Text="SITE" Classes="label" />
+                  <ComboBox ItemsSource="{Binding Sites}" SelectedItem="{Binding Site}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Text="SCAN" Classes="label" />
+                  <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding Profile}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+              </Grid>
+              <CheckBox IsChecked="{Binding Audit}" Content="Security audit (score and findings)" />
+
+              <StackPanel>
+                <TextBlock Text="REPEAT" Classes="label" />
+                <ComboBox ItemsSource="{Binding Repeats}" SelectedItem="{Binding Repeat}" HorizontalAlignment="Stretch" />
+              </StackPanel>
+              <StackPanel IsVisible="{Binding IsInterval}">
+                <TextBlock Text="EVERY (HOURS)" Classes="label" />
+                <NumericUpDown Value="{Binding EveryHours}" Minimum="1" Maximum="720" Increment="1" FormatString="0" HorizontalAlignment="Left" Width="140" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding Days}" IsVisible="{Binding IsWeekly}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DayChip"><ToggleButton Classes="chip" Content="{Binding Name}" IsChecked="{Binding IsOn}" Margin="0,0,5,5" /></DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel IsVisible="{Binding HasTime}">
+                <TextBlock Text="AT" Classes="label" />
+                <TimePicker SelectedTime="{Binding Time}" ClockIdentifier="24HourClock" MinuteIncrement="5" HorizontalAlignment="Left" />
+              </StackPanel>
+              <CheckBox IsChecked="{Binding CatchUp}">
+                <TextBlock Text="If NetRecon was closed or the PC asleep at that time, scan as soon as it is back" TextWrapping="Wrap" />
+              </CheckBox>
+              <CheckBox IsChecked="{Binding CheckNetwork}" ToolTip.Tip="Compared with the newest scan of the site made from a PC. Turn this off only for a site you reach over a VPN.">
+                <TextBlock Text="Skip when this PC is not on the site's network (recommended for laptops)" TextWrapping="Wrap" />
+              </CheckBox>
+
+              <StackPanel>
+                <TextBlock Text="REPORT" Classes="label" />
+                <ComboBox ItemsSource="{Binding ReportKinds}" SelectedItem="{Binding ReportKind}" HorizontalAlignment="Stretch" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="14">
+                <CheckBox IsChecked="{Binding Pdf}" Content="PDF" />
+                <CheckBox IsChecked="{Binding Xlsx}" Content="Excel" />
+                <CheckBox IsChecked="{Binding Docx}" Content="Word" />
+                <CheckBox IsChecked="{Binding Txt}" Content="Text" />
+              </StackPanel>
+
+              <StackPanel>
+                <TextBlock Text="EMAIL THE REPORT" Classes="label" />
+                <ComboBox ItemsSource="{Binding EmailModes}" SelectedItem="{Binding EmailWhen}" HorizontalAlignment="Stretch" />
+              </StackPanel>
+              <StackPanel IsVisible="{Binding WantsMail}">
+                <TextBlock Text="RECIPIENTS OF THIS SITE" Classes="label" />
+                <TextBox Text="{Binding Recipients}" Watermark="{Binding DefaultRecipients}" />
+              </StackPanel>
+              <StackPanel IsVisible="{Binding MailMissing}" Spacing="4">
+                <TextBlock Text="No mail server is set up yet, so nothing can be sent." TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource SevMedium}" />
+                <Button Classes="link" Content="Set it up in Settings ↗" Command="{Binding GoSettingsCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Panel>
+    </c:TilePanel>
+
+    <!-- right: log -->
+    <c:TilePanel Grid.Column="1" Title="Past runs" Icon="{StaticResource IconClock}" Margin="6,0,0,0">
+      <c:TilePanel.HeaderRight>
+        <Panel IsVisible="{Binding HasRuns}">
+          <Button Classes="link" Content="Clear log" Command="{Binding ClearLogCommand}" IsVisible="{Binding !ConfirmClear}" ToolTip.Tip="Removes the lines here. Scans and reports stay." />
+          <Button Classes="link" Content="Click again to clear" Command="{Binding ClearLogCommand}" IsVisible="{Binding ConfirmClear}" Foreground="{DynamicResource SevCritical}" />
+        </Panel>
+      </c:TilePanel.HeaderRight>
+      <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12" Margin="0,0,0,10"
+                IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Classes="ghost" Content="Stop" Command="{Binding StopRunCommand}" IsVisible="{Binding Running}" Margin="10,0,0,0" />
+            <StackPanel Spacing="6" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" FontSize="12.5" />
+              <vw:ScanProgress DataContext="{Binding Progress}" IsVisible="{Binding Active}" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Panel>
+          <TextBlock IsVisible="{Binding !HasRuns}" Text="Nothing has run yet. Every scheduled scan is listed here with its result, report and email." Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <ScrollViewer IsVisible="{Binding HasRuns}">
+            <ItemsControl ItemsSource="{Binding Runs}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ScheduleRunRow">
+                  <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12,10" Margin="0,0,10,6" BorderThickness="3,0,0,0" BorderBrush="{Binding Brush}">
+                    <Grid ColumnDefinitions="96,*,Auto">
+                      <Border CornerRadius="4" Padding="5,1" Height="18" VerticalAlignment="Top" HorizontalAlignment="Left" Background="{Binding Brush}">
+                        <TextBlock Text="{Binding Tag}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="3">
+                        <WrapPanel>
+                          <TextBlock Text="{Binding R.Site}" FontWeight="SemiBold" Margin="0,0,10,0" />
+                          <TextBlock Text="{Binding When}" FontSize="12.5" Margin="0,0,10,0" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Plan}" Classes="muted small" VerticalAlignment="Center" />
+                        </WrapPanel>
+                        <SelectableTextBlock Text="{Binding R.Message}" FontSize="12.5" TextWrapping="Wrap" IsVisible="{Binding R.Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding R.Email, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                          <c:LineIcon Data="{StaticResource IconMail}" Width="13" Height="13" Margin="0,2,6,0" VerticalAlignment="Top" Foreground="{DynamicResource Muted}" />
+                          <SelectableTextBlock Grid.Column="1" Text="{Binding R.Email}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                        </Grid>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Spacing="4" Margin="12,0,0,0">
+                        <Button Classes="link" Content="Report ↗" Command="{Binding OpenReportCommand}" IsVisible="{Binding HasReport}" HorizontalAlignment="Right" />
+                        <Button Classes="link" Content="Open scan" Command="{Binding OpenScanCommand}" IsVisible="{Binding HasScan}" HorizontalAlignment="Right" />
+                        <Button Classes="link" Content="Send again" Command="{Binding SendAgainCommand}" IsVisible="{Binding CanSend}" HorizontalAlignment="Right" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Panel>
+      </DockPanel>
+    </c:TilePanel>
+  </Grid>
+</UserControl>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>NetRecon.Core</RootNamespace>
+    <NoWarn>$(NoWarn);CA1416;SYSLIB0057</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\oui_embedded.txt" LogicalName="NetRecon.Core.oui.txt" Condition="Exists('Resources\oui_embedded.txt')" />
+    <EmbeddedResource Include="Resources\report_template.html" LogicalName="NetRecon.Core.report_template.html" />
+  </ItemGroup>
+</Project>

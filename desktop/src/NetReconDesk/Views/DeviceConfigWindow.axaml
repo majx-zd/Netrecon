@@ -1,0 +1,30 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NetReconDesk.ViewModels"
+        xmlns:v="using:NetReconDesk.Views"
+        x:Class="NetReconDesk.Views.DeviceConfigWindow"
+        x:DataType="vm:RackViewModel"
+        Title="Device config" Icon="/Assets/netrecon.ico"
+        Width="1180" Height="760" MinWidth="760" MinHeight="420"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="16,12">
+    <v:SiteSwitcher ClosesWindow="True" DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="0,0,0,10" />
+    <Border DockPanel.Dock="Top" Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+      <ItemsControl ItemsSource="{Binding DevInfo}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:DevInfoItem">
+            <Grid ColumnDefinitions="120,*" Margin="0,1">
+              <TextBlock Text="{Binding Label}" Classes="muted small" VerticalAlignment="Top" />
+              <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{Binding Brush}" FontSize="12.5" TextWrapping="Wrap" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Border>
+    <TextBlock DockPanel.Dock="Bottom" Classes="muted small" Margin="0,8,0,0" TextWrapping="Wrap"
+               Text="Changes are saved and checked as you type. Click or double-click another device in the rack and this window follows it." />
+    <ScrollViewer>
+      <v:DeviceConfigView />
+    </ScrollViewer>
+  </DockPanel>
+</Window>

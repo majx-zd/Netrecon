@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetRecon.UI.ViewModels"
+             xmlns:c="using:NetRecon.UI.Controls"
+             x:Class="NetRecon.UI.Views.WifiView"
+             x:DataType="vm:WifiViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="0,8,0,16">
+      <DockPanel Margin="16,0,10,2">
+        <Button DockPanel.Dock="Right" Classes="accent" Command="{Binding ScanCommand}" IsEnabled="{Binding !Scanning}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <c:LineIcon Data="{StaticResource IconRefresh}" Width="14" Height="14" Foreground="#15181D" />
+            <TextBlock Text="Rescan" />
+          </StackPanel>
+        </Button>
+        <StackPanel>
+          <TextBlock Text="Wi-Fi analyzer" Classes="h1" />
+          <TextBlock Text="{Binding CountText}" Classes="muted small" />
+        </StackPanel>
+      </DockPanel>
+      <TextBlock Text="{Binding IfaceText}" Classes="muted" TextWrapping="Wrap" Margin="16,4" IsVisible="{Binding IfaceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding Scanning}" Margin="16,4" Height="3" />
+
+      <Border IsVisible="{Binding HasNote}" Background="{StaticResource PanelAlt}" CornerRadius="8" Padding="12,8" Margin="10,6">
+        <StackPanel Spacing="6">
+          <TextBlock Text="{Binding Note}" TextWrapping="Wrap" Foreground="{StaticResource SevMedium}" />
+          <Button Classes="accent" Content="Allow location" Command="{Binding AllowLocationCommand}" IsVisible="{Binding NeedsPermission}" HorizontalAlignment="Left" />
+        </StackPanel>
+      </Border>
+
+      <c:TilePanel Title="Channel use (2.4 GHz)" Icon="{StaticResource IconWifi}" IsVisible="{Binding ScannedOnce}">
+        <StackPanel Spacing="4">
+          <ItemsControl ItemsSource="{Binding Channels24}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ChannelBar">
+                <StackPanel Spacing="2" Margin="1,0">
+                  <Grid Height="64">
+                    <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Width="14" CornerRadius="3,3,0,0" Background="{Binding Brush}"
+                            Height="{Binding BarHeight}" />
+                    <TextBlock Text="{Binding CountText}" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Top" Classes="muted" />
+                  </Grid>
+                  <TextBlock Text="{Binding Label}" FontSize="10.5" HorizontalAlignment="Center" Classes="muted" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Bars = access points per channel. Blue: 1/6/11 (non-overlapping). Orange: your channel." />
+        </StackPanel>
+      </c:TilePanel>
+
+      <c:TilePanel Title="Channel use (5/6 GHz)" Icon="{StaticResource IconWifi}" IsVisible="{Binding Has5}">
+        <ItemsControl ItemsSource="{Binding Channels5}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ChannelBar">
+              <Grid ColumnDefinitions="44,*,28" Margin="0,2">
+                <TextBlock Text="{Binding Label, StringFormat='ch {0}'}" Classes="muted small" VerticalAlignment="Center" />
+                <c:HBar Grid.Column="1" Value="{Binding Count}" Maximum="{Binding Max}" Fill="{Binding Brush}" Height="8" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding Count}" HorizontalAlignment="Right" FontSize="12" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </c:TilePanel>
+
+      <ItemsControl ItemsSource="{Binding Networks}" Margin="0,4,0,0">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:WifiNetworkVm">
+            <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="12,10" Margin="10,4"
+                    BorderBrush="{StaticResource Accent}" BorderThickness="{Binding Connected, Converter={x:Static vm:Conv.ConnectedBorder}}">
+              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Border Background="{Binding SecBrush}" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Tag}" Foreground="#15181D" FontSize="11" FontWeight="Bold" />
+                  </Border>
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" MaxWidth="230" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding SignalText}" Foreground="{Binding SignalBrush}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Security}" Classes="muted small" Margin="0,4,0,0" TextWrapping="Wrap" />
+                <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="*,110" Margin="0,4,0,0">
+                  <TextBlock Text="{Binding Meta}" Classes="muted small" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <ProgressBar Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding Signal}" Foreground="{Binding SignalBrush}" Height="6" MinWidth="0" VerticalAlignment="Center" />
+                </Grid>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

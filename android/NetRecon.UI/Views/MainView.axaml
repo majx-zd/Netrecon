@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetRecon.UI.ViewModels"
+             xmlns:v="using:NetRecon.UI.Views"
+             xmlns:c="using:NetRecon.UI.Controls"
+             x:Class="NetRecon.UI.Views.MainView"
+             x:DataType="vm:MainViewModel"
+             Background="{StaticResource WindowBg}">
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="vm:ScanViewModel"><v:ScanView /></DataTemplate>
+    <DataTemplate DataType="vm:OverviewViewModel"><v:OverviewView /></DataTemplate>
+    <DataTemplate DataType="vm:DevicesViewModel"><v:DevicesView /></DataTemplate>
+    <DataTemplate DataType="vm:SecurityViewModel"><v:SecurityView /></DataTemplate>
+    <DataTemplate DataType="vm:MapViewModel"><v:MapView /></DataTemplate>
+    <DataTemplate DataType="vm:HistoryViewModel"><v:HistoryView /></DataTemplate>
+    <DataTemplate DataType="vm:MoreViewModel"><v:MoreView /></DataTemplate>
+    <DataTemplate DataType="vm:WifiViewModel"><v:WifiView /></DataTemplate>
+    <DataTemplate DataType="vm:WifiSecurityViewModel"><v:WifiSecurityView /></DataTemplate>
+    <DataTemplate DataType="vm:MonitoringViewModel"><v:MonitoringView /></DataTemplate>
+    <DataTemplate DataType="vm:RackViewModel"><v:RackView /></DataTemplate>
+    <DataTemplate DataType="vm:SitesViewModel"><v:SitesView /></DataTemplate>
+    <DataTemplate DataType="vm:VendorLoginsViewModel"><v:VendorLoginsView /></DataTemplate>
+  </UserControl.DataTemplates>
+
+  <Grid RowDefinitions="Auto,*,Auto" x:Name="Root">
+    <!-- header -->
+    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="0,0,0,1" Padding="12,8,6,8">
+      <DockPanel>
+        <Image DockPanel.Dock="Left" Source="avares://NetRecon.UI/Assets/logo.png" Width="30" Height="30" Margin="0,0,10,0" />
+        <Button DockPanel.Dock="Right" Classes="icon" Command="{Binding GoCommand}" CommandParameter="history" ToolTip.Tip="Scan history">
+          <c:LineIcon Data="{StaticResource IconSites}" Width="22" Height="22" Foreground="{StaticResource Muted}" />
+        </Button>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="NetRecon" FontSize="17" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding Subtitle}" Classes="muted small" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <ContentControl Grid.Row="1" Content="{Binding Current}" />
+
+    <!-- bottom navigation -->
+    <Border Grid.Row="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="0,1,0,0">
+      <UniformGrid Columns="6">
+        <Button Classes="nav" Classes.on="{Binding IsScan}" Command="{Binding GoCommand}" CommandParameter="scan">
+          <StackPanel Spacing="3">
+            <Border Classes="pill" CornerRadius="12" Padding="12,3" HorizontalAlignment="Center"><c:LineIcon Data="{StaticResource IconScan}" Width="20" Height="20" /></Border>
+            <TextBlock Text="Scan" FontSize="11.5" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="nav" Classes.on="{Binding IsOverview}" Command="{Binding GoCommand}" CommandParameter="overview">
+          <StackPanel Spacing="3">
+            <Border Classes="pill" CornerRadius="12" Padding="12,3" HorizontalAlignment="Center"><c:LineIcon Data="{StaticResource IconOverview}" Width="20" Height="20" /></Border>
+            <TextBlock Text="Overview" FontSize="11.5" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="nav" Classes.on="{Binding IsDevices}" Command="{Binding GoCommand}" CommandParameter="devices">
+          <StackPanel Spacing="3">
+            <Border Classes="pill" CornerRadius="12" Padding="12,3" HorizontalAlignment="Center"><c:LineIcon Data="{StaticResource IconDevices}" Width="20" Height="20" /></Border>
+            <TextBlock Text="Devices" FontSize="11.5" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="nav" Classes.on="{Binding IsSecurity}" Command="{Binding GoCommand}" CommandParameter="security">
+          <StackPanel Spacing="3">
+            <Border Classes="pill" CornerRadius="12" Padding="12,3" HorizontalAlignment="Center"><c:LineIcon Data="{StaticResource IconSecurity}" Width="20" Height="20" /></Border>
+            <TextBlock Text="Security" FontSize="11.5" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="nav" Classes.on="{Binding IsMap}" Command="{Binding GoCommand}" CommandParameter="map">
+          <StackPanel Spacing="3">
+            <Border Classes="pill" CornerRadius="12" Padding="12,3" HorizontalAlignment="Center"><c:LineIcon Data="{StaticResource IconTopology}" Width="20" Height="20" /></Border>
+            <TextBlock Text="Map" FontSize="11.5" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="nav" Classes.on="{Binding IsMore}" Command="{Binding GoCommand}" CommandParameter="more">
+          <Panel>
+            <StackPanel Spacing="3">
+              <Border Classes="pill" CornerRadius="12" Padding="12,3" HorizontalAlignment="Center"><c:LineIcon Data="{StaticResource IconMore}" Width="20" Height="20" StrokeThickness="3" /></Border>
+              <TextBlock Text="More" FontSize="11.5" HorizontalAlignment="Center" />
+            </StackPanel>
+            <Border IsVisible="{Binding HasBadge}" Background="{StaticResource Accent}" CornerRadius="8" MinWidth="16" Height="16" Padding="4,0"
+                    HorizontalAlignment="Center" VerticalAlignment="Top" Margin="30,-4,0,0">
+              <TextBlock Text="{Binding Badge}" Foreground="#15181D" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </Panel>
+        </Button>
+      </UniformGrid>
+    </Border>
+
+    <!-- toast -->
+    <Border Grid.Row="1" IsVisible="{Binding HasToast}" Background="#EE2A2F38" CornerRadius="18" Padding="16,9"
+            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20,0,20,16" IsHitTestVisible="False">
+      <TextBlock Text="{Binding Toast}" TextWrapping="Wrap" />
+    </Border>
+  </Grid>
+</UserControl>

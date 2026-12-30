@@ -1,0 +1,89 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetRecon.UI.ViewModels"
+             xmlns:v="using:NetRecon.UI.Views"
+             xmlns:c="using:NetRecon.UI.Controls"
+             x:Class="NetRecon.UI.Views.SecurityView"
+             x:DataType="vm:SecurityViewModel">
+  <Panel>
+    <v:NoScan IsVisible="{Binding !HasScan}" />
+    <StackPanel IsVisible="{Binding HasScan}" VerticalAlignment="Center" Margin="30" Spacing="8">
+      <StackPanel.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="HasScan" />
+          <Binding Path="!HasAudit" />
+        </MultiBinding>
+      </StackPanel.IsVisible>
+      <TextBlock Text="No security audit in this scan" FontSize="17" HorizontalAlignment="Center" />
+      <TextBlock Text="Run a Standard or Deep scan (or switch the audit on for Quick)." Classes="muted" TextWrapping="Wrap" TextAlignment="Center" />
+    </StackPanel>
+    <ScrollViewer IsVisible="{Binding HasAudit}">
+      <StackPanel Margin="0,6,0,16">
+        <c:TilePanel>
+          <Grid ColumnDefinitions="120,*">
+            <c:ScoreGauge Value="{Binding Score}" Grade="{Binding Grade}" Width="120" Height="120" />
+            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="6">
+              <UniformGrid Columns="5">
+                <StackPanel><TextBlock Text="{Binding Critical}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource SevCritical}" HorizontalAlignment="Center" /><TextBlock Text="crit" Classes="muted small" HorizontalAlignment="Center" /></StackPanel>
+                <StackPanel><TextBlock Text="{Binding High}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource SevHigh}" HorizontalAlignment="Center" /><TextBlock Text="high" Classes="muted small" HorizontalAlignment="Center" /></StackPanel>
+                <StackPanel><TextBlock Text="{Binding Medium}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource SevMedium}" HorizontalAlignment="Center" /><TextBlock Text="med" Classes="muted small" HorizontalAlignment="Center" /></StackPanel>
+                <StackPanel><TextBlock Text="{Binding Low}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource SevLow}" HorizontalAlignment="Center" /><TextBlock Text="low" Classes="muted small" HorizontalAlignment="Center" /></StackPanel>
+                <StackPanel><TextBlock Text="{Binding Info}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource SevInfo}" HorizontalAlignment="Center" /><TextBlock Text="info" Classes="muted small" HorizontalAlignment="Center" /></StackPanel>
+              </UniformGrid>
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Button Classes="link" Content="Open report" Command="{Binding OpenReportCommand}" />
+                <Button Classes="link" Content="Share" Command="{Binding ShareCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+        </c:TilePanel>
+        <Border IsVisible="{Binding HasEgress}" Background="{StaticResource Panel}" CornerRadius="8" Padding="12,8" Margin="10,2">
+          <TextBlock Text="{Binding EgressText}" TextWrapping="Wrap" Classes="muted" />
+        </Border>
+
+        <UniformGrid Columns="3" Margin="10,8,10,4">
+          <RadioButton Classes="seg" GroupName="secview" IsChecked="{Binding ShowTop, Mode=OneWay}" Command="{Binding SetViewCommand}" CommandParameter="top" Content="Top actions" />
+          <RadioButton Classes="seg" GroupName="secview" IsChecked="{Binding ShowNetwork, Mode=OneWay}" Command="{Binding SetViewCommand}" CommandParameter="network" Content="Network" />
+          <RadioButton Classes="seg" GroupName="secview" IsChecked="{Binding ShowDevices, Mode=OneWay}" Command="{Binding SetViewCommand}" CommandParameter="devices" Content="Devices" />
+        </UniformGrid>
+
+        <StackPanel IsVisible="{Binding ShowTop}" Margin="10,4">
+          <TextBlock Text="Fix these first: worst severity first, then the ones on the most devices." Classes="muted small" TextWrapping="Wrap" Margin="2,0,0,6" />
+          <ItemsControl ItemsSource="{Binding Top}" ItemTemplate="{StaticResource FindingCard}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding ShowNetwork}" Margin="10,4">
+          <TextBlock Text="No network-level findings." Classes="muted" IsVisible="{Binding !HasNetwork}" />
+          <ItemsControl ItemsSource="{Binding Network}" ItemTemplate="{StaticResource FindingCard}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding ShowDevices}" Margin="10,4" Spacing="6">
+          <DockPanel>
+            <ToggleButton DockPanel.Dock="Right" Classes="chip" IsChecked="{Binding !MinLow}" Content="Include info" />
+            <TextBlock Text="{Binding DeviceCountText}" Classes="muted" VerticalAlignment="Center" />
+          </DockPanel>
+          <ItemsControl ItemsSource="{Binding Devices}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DeviceSecurityVm">
+                <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="10" Margin="0,0,0,8">
+                  <StackPanel Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Header}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Sub}" Classes="muted small" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                        <TextBlock Text="{Binding ScoreText}" Foreground="{Binding ScoreBrush}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Right" />
+                        <Button Classes="link" Content="Device ›" FontSize="12"
+                                Command="{Binding $parent[UserControl].((vm:SecurityViewModel)DataContext).ShowDeviceCommand}" CommandParameter="{Binding}" />
+                      </StackPanel>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource FindingCard}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Panel>
+</UserControl>

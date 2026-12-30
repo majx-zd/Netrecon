@@ -1,0 +1,212 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:vs="using:NetReconDesk.Services.Vendors"
+             xmlns:c="using:NetReconDesk.Controls"
+             xmlns:v="using:NetReconDesk.Views"
+             x:Class="NetReconDesk.Views.VendorLoginsView"
+             x:DataType="vm:VendorLoginsViewModel">
+  <Grid ColumnDefinitions="360,460,*">
+    <!-- saved logins + add -->
+    <c:TilePanel Grid.Column="0" Title="Vendor logins" Icon="{StaticResource IconKey}" Margin="0,0,6,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,10">
+          <TextBlock TextWrapping="Wrap" Classes="muted small" LineHeight="18"
+                     Text="Log in to your controllers, cloud accounts and switches to fill the rack with exact ports, link state, PoE, VLANs, firmware and the clients on every port. The scan alone works without any login; these only add detail. Every login is tried once per click and never retried." />
+          <TextBlock Text="ADD A LOGIN" Classes="label" Margin="0,4,0,0" />
+          <ItemsControl ItemsSource="{Binding Tiles}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:VendorTile">
+                <Button Classes="ghost" Command="{Binding AddCommand}" Margin="0,0,6,6" Padding="8,5" ToolTip.Tip="{Binding Tip}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Ellipse Width="8" Height="8" Fill="{Binding Brush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Name}" FontSize="12" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,8,*" Margin="0,10,0,0" IsVisible="{Binding HasAccounts}">
+          <Button Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding PullAllCommand}" IsEnabled="{Binding !Busy}"
+                  ToolTip.Tip="Log in once to every saved login of the site shown now and update its rack">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LineIcon Data="{StaticResource IconRefresh}" Width="13" Height="13" Foreground="{DynamicResource OnAccent}" />
+              <TextBlock Text="Read this site" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="2" Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding OpenRackCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LineIcon Data="{StaticResource IconRack}" Width="13" Height="13" />
+              <TextBlock Text="Show the rack" />
+            </StackPanel>
+          </Button>
+        </Grid>
+        <Panel>
+          <TextBlock IsVisible="{Binding !HasAccounts}" Text="No logins yet. Pick a vendor above." Classes="muted small" HorizontalAlignment="Center" Margin="0,20,0,0" />
+          <ListBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding Selected}" Background="Transparent" IsVisible="{Binding HasAccounts}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:VendorRow">
+                <Grid ColumnDefinitions="34,*,Auto" Margin="0,4">
+                  <Border Width="28" Height="28" CornerRadius="6" Background="{Binding VendorBrush}" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Initial}" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Sub}" Classes="muted small" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding SiteText, StringFormat='site: {0}'}" FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding LastText}" Classes="muted small" VerticalAlignment="Center" />
+                    <Ellipse Width="8" Height="8" Fill="{Binding Dot}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Panel>
+      </DockPanel>
+    </c:TilePanel>
+
+    <!-- editor -->
+    <c:TilePanel Grid.Column="1" Title="Login" Margin="0,0,6,0">
+      <Panel>
+        <StackPanel IsVisible="{Binding !Editing}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" MaxWidth="340">
+          <c:LineIcon Data="{StaticResource IconKey}" Width="34" Height="34" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" />
+          <TextBlock Text="Pick a vendor on the left to add a login, or click a saved one to edit it." Classes="muted" TextWrapping="Wrap" TextAlignment="Center" />
+          <TextBlock Text="Passwords and API keys are encrypted for your Windows user (DPAPI) and never leave this PC except to the device you log in to." Classes="muted small" TextWrapping="Wrap" TextAlignment="Center" />
+        </StackPanel>
+        <ScrollViewer IsVisible="{Binding Editing}">
+          <StackPanel Spacing="10">
+            <StackPanel Spacing="4">
+              <TextBlock Text="TYPE" Classes="label" />
+              <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate><DataTemplate x:DataType="vs:VendorKind"><TextBlock Text="{Binding Title}" /></DataTemplate></ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="SITE IN NETRECON" Classes="label" />
+              <ComboBox ItemsSource="{Binding NetSites}" SelectedItem="{Binding NetSite}" HorizontalAlignment="Stretch"
+                        ToolTip.Tip="The customer / site this device belongs to. It is only read when you scan that site, and only fills that site's rack." />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="NAME (optional)" Classes="label" />
+              <TextBox Text="{Binding Name}" Watermark="e.g. Office UniFi, Core switch" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,10,110" IsVisible="{Binding ShowHost}">
+              <StackPanel Spacing="4">
+                <TextBlock Text="{Binding HostLabel}" Classes="label" />
+                <TextBox Text="{Binding Host}" Watermark="{Binding Kind.HostHint}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Spacing="4" IsVisible="{Binding ShowPort}">
+                <TextBlock Text="PORT" Classes="label" />
+                <NumericUpDown Value="{Binding Port}" Minimum="1" Maximum="65535" FormatString="0" ShowButtonSpinner="False" />
+              </StackPanel>
+            </Grid>
+            <StackPanel Spacing="2" IsVisible="{Binding ShowRemote}">
+              <ToggleSwitch IsChecked="{Binding Remote}" OnContent="Remote site (public IP): on" OffContent="Remote site (public IP): off" FontSize="12.5" MinWidth="0" Margin="0,-4,0,-4" />
+              <TextBlock Text="{Binding RemoteHint}" Classes="muted small" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="4" IsVisible="{Binding ShowUser}">
+              <TextBlock Text="USERNAME" Classes="label" />
+              <TextBox Text="{Binding User}" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,10,*" IsVisible="{Binding IsV3}">
+              <StackPanel Spacing="4">
+                <TextBlock Text="AUTH PROTOCOL" Classes="label" />
+                <ComboBox ItemsSource="{Binding SnmpAuths}" SelectedItem="{Binding SnmpAuth}" HorizontalAlignment="Stretch" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Spacing="4">
+                <TextBlock Text="PRIVACY PROTOCOL" Classes="label" />
+                <ComboBox ItemsSource="{Binding SnmpPrivs}" SelectedItem="{Binding SnmpPriv}" IsEnabled="{Binding CanPriv}" HorizontalAlignment="Stretch"
+                          ToolTip.Tip="Encryption. AES is AES-128, the kind every vendor shares." />
+              </StackPanel>
+            </Grid>
+            <StackPanel Spacing="4" IsVisible="{Binding ShowSecret}">
+              <TextBlock Text="{Binding SecretLabel}" Classes="label" />
+              <TextBox Text="{Binding Password}" PasswordChar="●" Watermark="{Binding SecretLabel}" />
+            </StackPanel>
+            <StackPanel Spacing="4" IsVisible="{Binding ShowPriv}">
+              <TextBlock Text="PRIVACY PASSWORD" Classes="label" />
+              <TextBox Text="{Binding PrivPassword}" PasswordChar="●" Watermark="PRIVACY PASSWORD" />
+            </StackPanel>
+            <StackPanel Spacing="4" IsVisible="{Binding ShowSite}">
+              <TextBlock Text="{Binding SiteLabel}" Classes="label" />
+              <TextBox Text="{Binding SiteFilter}" />
+            </StackPanel>
+            <CheckBox IsChecked="{Binding Remember}" Content="Remember the password (encrypted for this Windows user)" FontSize="12" />
+            <CheckBox IsChecked="{Binding AcceptSelfSigned}" IsVisible="{Binding ShowCert}" Content="Accept the device's self-signed certificate" FontSize="12"
+                      ToolTip.Tip="Local controllers and switches use their own certificate. Untick for a controller with a real certificate." />
+            <CheckBox IsChecked="{Binding UseInScan}" Content="{Binding UseInScanText}" FontSize="12" />
+            <Grid ColumnDefinitions="*,8,Auto,8,Auto" Margin="0,4,0,0">
+              <Button Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,9" Command="{Binding PullCommand}" IsEnabled="{Binding !Busy}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <c:LineIcon Data="{StaticResource IconKey}" Width="14" Height="14" Foreground="{DynamicResource OnAccent}" />
+                  <TextBlock Text="{Binding CanPullText}" />
+                </StackPanel>
+              </Button>
+              <Button Grid.Column="2" Classes="ghost" Content="Save" Command="{Binding SaveCommand}" Padding="12,9" />
+              <Button Grid.Column="4" Classes="ghost" Command="{Binding RemoveCommand}" Padding="10,9" ToolTip.Tip="Delete this login and the data read with it">
+                <c:LineIcon Data="{StaticResource IconTrash}" Width="14" Height="14" />
+              </Button>
+            </Grid>
+            <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding BackupConfigCommand}" IsVisible="{Binding CanBackupConfig}" IsEnabled="{Binding !Busy}"
+                    ToolTip.Tip="Save the whole config of this device into the site folder and show what changed since the last time">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <c:LineIcon Data="{StaticResource IconSave}" Width="13" Height="13" />
+                <TextBlock Text="Back up config" />
+              </StackPanel>
+            </Button>
+            <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10">
+              <StackPanel Spacing="6">
+                <v:ScanProgress DataContext="{Binding Progress}" IsVisible="{Binding Active}" ShowDetail="True" />
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12.5" />
+                <TextBlock Text="{Binding RackSite}" Classes="muted small" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Panel>
+    </c:TilePanel>
+
+    <!-- what the login returned -->
+    <c:TilePanel Grid.Column="2" Title="What it returned">
+      <Panel>
+        <TextBlock IsVisible="{Binding !HasPull}" Text="After a login, the devices, ports, clients and VLANs it returned show here. They also go straight into the rack." Classes="muted small"
+                   TextWrapping="Wrap" MaxWidth="360" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" />
+        <DockPanel IsVisible="{Binding HasPull}">
+          <TextBlock DockPanel.Dock="Top" Text="{Binding PullTitle}" Classes="muted small" Margin="0,0,0,8" />
+          <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding PulledVlans}" Margin="0,8,0,0">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vs:VVlan">
+                <Border Classes="chip" Margin="0,0,6,6" Padding="8,3" CornerRadius="10" Background="{DynamicResource PanelAlt}">
+                  <TextBlock FontSize="11.5"><Run Text="VLAN " Foreground="{DynamicResource Muted}" /><Run Text="{Binding Id}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Name}" /><Run Text="  " /><Run Text="{Binding Subnet}" Foreground="{DynamicResource Muted}" /></TextBlock>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding PulledDevices}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vs:VDevice">
+                  <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12,8" Margin="0,0,0,6">
+                    <StackPanel Spacing="2">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Kind}" Classes="label" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      </DockPanel>
+                      <TextBlock Text="{Binding Summary}" Classes="muted small" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Uplink, StringFormat='uplink {0}'}" Classes="muted small" IsVisible="{Binding Uplink, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Panel>
+    </c:TilePanel>
+  </Grid>
+</UserControl>

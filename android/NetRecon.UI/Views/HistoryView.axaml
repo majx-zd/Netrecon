@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetRecon.UI.ViewModels"
+             xmlns:s="using:NetRecon.UI.Services"
+             xmlns:c="using:NetRecon.UI.Controls"
+             x:Class="NetRecon.UI.Views.HistoryView"
+             x:DataType="vm:HistoryViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="16,10,16,4">
+      <TextBlock Text="Scan history" Classes="h1" />
+      <TextBlock Text="{Binding DataDir, StringFormat='Stored in {0}'}" Classes="muted small" TextWrapping="Wrap" />
+    </StackPanel>
+    <Panel>
+      <TextBlock Text="No scans on this phone yet." Classes="muted" Margin="16" IsVisible="{Binding Empty}" />
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Scans}" Margin="0,4,0,16">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="s:ScanEntry">
+              <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="12,10" Margin="10,4">
+                <StackPanel Spacing="6">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Site}" FontWeight="SemiBold" />
+                      <TextBlock Classes="muted small">
+                        <Run Text="{Binding WhenText}" /><Run Text="  ·  " /><Run Text="{Binding Summary}" />
+                      </TextBlock>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding ScoreText}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource Accent}" VerticalAlignment="Center" />
+                  </Grid>
+                  <StackPanel Orientation="Horizontal" Spacing="14">
+                    <Button Classes="link" Content="Open" Command="{Binding $parent[UserControl].((vm:HistoryViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="link" Content="Report" Command="{Binding $parent[UserControl].((vm:HistoryViewModel)DataContext).ReportCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="link" Content="Share" Command="{Binding $parent[UserControl].((vm:HistoryViewModel)DataContext).ShareCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="link" Content="Downloads" Command="{Binding $parent[UserControl].((vm:HistoryViewModel)DataContext).ExportCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="link" Content="Delete" Foreground="#FF8A80" Command="{Binding $parent[UserControl].((vm:HistoryViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Panel>
+  </DockPanel>
+</UserControl>

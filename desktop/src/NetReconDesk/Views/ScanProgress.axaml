@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="using:NetReconDesk.Services"
+             x:Class="NetReconDesk.Views.ScanProgress"
+             x:Name="Root"
+             x:DataType="s:ProgressState">
+  <StackPanel Spacing="4">
+    <DockPanel>
+      <TextBlock DockPanel.Dock="Right" Text="{Binding Label}" IsVisible="{Binding Known}" MinWidth="38" TextAlignment="Right" Margin="8,0,0,0"
+                 FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" />
+      <ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent}" IsIndeterminate="{Binding !Known}" Height="6" MinWidth="40" CornerRadius="3" VerticalAlignment="Center"
+                   AutomationProperties.Name="Progress" />
+    </DockPanel>
+    <TextBlock Text="{Binding Detail}" Classes="muted small" TextWrapping="Wrap"
+               IsVisible="{Binding #Root.ShowDetail}" />
+  </StackPanel>
+</UserControl>

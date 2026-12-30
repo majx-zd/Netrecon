@@ -1,0 +1,131 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetRecon.UI.ViewModels"
+             xmlns:v="using:NetRecon.UI.Views"
+             xmlns:c="using:NetRecon.UI.Controls"
+             x:Class="NetRecon.UI.Views.OverviewView"
+             x:DataType="vm:OverviewViewModel">
+  <Panel>
+    <v:NoScan IsVisible="{Binding !HasScan}" />
+    <ScrollViewer IsVisible="{Binding HasScan}">
+      <StackPanel Margin="0,6,0,16">
+        <TextBlock Text="{Binding Title}" Classes="muted" Margin="16,4,16,2" TextTrimming="CharacterEllipsis" />
+
+        <!-- security score -->
+        <c:TilePanel IsVisible="{Binding HasAudit}">
+          <Grid ColumnDefinitions="130,*">
+            <c:ScoreGauge Value="{Binding Score}" Grade="{Binding Grade}" Width="130" Height="130" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0" Spacing="6">
+              <TextBlock Text="Security score" Classes="h2" />
+              <TextBlock Text="{Binding SeverityLine}" Classes="muted" TextWrapping="Wrap" />
+              <Button Classes="accent" Content="Show findings" Command="{Binding GoSecurityCommand}" HorizontalAlignment="Left" />
+            </StackPanel>
+          </Grid>
+        </c:TilePanel>
+
+        <!-- KPIs -->
+        <UniformGrid Columns="2" Margin="4,0">
+          <c:TilePanel Margin="6,5">
+            <StackPanel>
+              <TextBlock Text="DEVICES" Classes="label" />
+              <TextBlock Text="{Binding Devices}" Classes="kpi" />
+            </StackPanel>
+          </c:TilePanel>
+          <c:TilePanel Margin="6,5">
+            <StackPanel>
+              <TextBlock Text="OPEN PORTS" Classes="label" />
+              <TextBlock Text="{Binding OpenPorts}" Classes="kpi" />
+            </StackPanel>
+          </c:TilePanel>
+          <c:TilePanel Margin="6,5">
+            <StackPanel>
+              <TextBlock Text="FINDINGS" Classes="label" />
+              <TextBlock Text="{Binding FindingsCount}" Classes="kpi" Foreground="{StaticResource Accent}" />
+            </StackPanel>
+          </c:TilePanel>
+          <c:TilePanel Margin="6,5">
+            <StackPanel>
+              <TextBlock Text="SCAN TIME" Classes="label" />
+              <TextBlock Text="{Binding Duration}" Classes="kpi" />
+            </StackPanel>
+          </c:TilePanel>
+        </UniformGrid>
+
+        <!-- report actions -->
+        <c:TilePanel Title="Report" Icon="{StaticResource IconReport}">
+          <StackPanel Spacing="8">
+            <UniformGrid Columns="3">
+              <Button Content="Open" Command="{Binding OpenReportCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,4,0" />
+              <Button Content="Share" Command="{Binding ShareCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="2,0" />
+              <Button Content="Downloads" Command="{Binding ExportCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="4,0,0,0" />
+            </UniformGrid>
+            <TextBlock Text="HTML report (print to PDF from the browser), scan.json for the desktop app, CSV for Excel." Classes="muted small" TextWrapping="Wrap" />
+          </StackPanel>
+        </c:TilePanel>
+
+        <c:TilePanel Title="Device types" Icon="{StaticResource IconDevices}">
+          <c:TilePanel.HeaderRight>
+            <Button Classes="link" Content="All devices" Command="{Binding GoDevicesCommand}" />
+          </c:TilePanel.HeaderRight>
+          <ItemsControl ItemsSource="{Binding Types}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CountBar">
+                <Grid ColumnDefinitions="*,34" Margin="0,3">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Label}" FontSize="13" />
+                    <c:HBar Value="{Binding Count}" Maximum="{Binding Max}" Fill="{Binding Brush}" Height="6" Margin="0,3,0,0" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{Binding Count}" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </c:TilePanel>
+
+        <c:TilePanel Title="Subnets" Icon="{StaticResource IconNetwork}">
+          <ItemsControl ItemsSource="{Binding Subnets}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CountBar">
+                <Grid ColumnDefinitions="*,34" Margin="0,3">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Label}" FontSize="13" />
+                    <c:HBar Value="{Binding Count}" Maximum="{Binding Max}" Fill="{Binding Brush}" Height="6" Margin="0,3,0,0" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{Binding Count}" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </c:TilePanel>
+
+        <c:TilePanel Title="Network" Icon="{StaticResource IconPlug}">
+          <ItemsControl ItemsSource="{Binding Network}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:KeyValue">
+                <StackPanel Margin="0,3">
+                  <TextBlock Text="{Binding Key}" Classes="muted small" />
+                  <SelectableTextBlock Text="{Binding Value}" TextWrapping="Wrap" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </c:TilePanel>
+
+        <c:TilePanel Title="Notes" Icon="{StaticResource IconAlert}">
+          <ItemsControl ItemsSource="{Binding Findings}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FindingRow">
+                <Border Background="{StaticResource PanelAlt}" CornerRadius="6" BorderThickness="3,0,0,0" BorderBrush="{Binding Brush}" Padding="10,6" Margin="0,0,0,6">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Detail}" Classes="muted small" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </c:TilePanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Panel>
+</UserControl>

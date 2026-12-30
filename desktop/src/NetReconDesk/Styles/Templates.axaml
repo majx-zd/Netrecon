@@ -1,0 +1,38 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="using:NetReconDesk.ViewModels">
+    <DataTemplate x:Key="FindingCard" x:DataType="vm:FindingVm">
+      <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Margin="0,0,0,6" BorderThickness="3,0,0,0" BorderBrush="{Binding Brush}">
+        <Expander HorizontalAlignment="Stretch" Background="Transparent" BorderThickness="0" Padding="12,4,12,10">
+          <Expander.Header>
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border CornerRadius="4" Padding="6,1" Margin="0,0,10,0" VerticalAlignment="Center" Background="{Binding Brush}" MinWidth="62">
+                <TextBlock Text="{Binding F.SeverityUpper}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1">
+                <TextBlock Text="{Binding F.Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Where}" Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding Where, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Text="{Binding F.Evidence}" Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding F.HasEvidence}" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" Text="{Binding F.Category}" Classes="muted small" VerticalAlignment="Center" Margin="10,0,0,0" />
+            </Grid>
+          </Expander.Header>
+          <StackPanel Spacing="8">
+            <StackPanel IsVisible="{Binding F.HasWhy}">
+              <TextBlock Text="WHY IT MATTERS" Classes="label" />
+              <SelectableTextBlock Text="{Binding F.Why}" TextWrapping="Wrap" FontSize="12.5" />
+            </StackPanel>
+            <StackPanel IsVisible="{Binding F.HasFix}">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="link" Content="Copy" FontSize="12" Command="{Binding CopyFixCommand}" />
+                <TextBlock Text="WHAT TO DO" Classes="label" />
+              </DockPanel>
+              <Border Background="{DynamicResource TermBg}" CornerRadius="6" Padding="10,8">
+                <SelectableTextBlock Text="{Binding F.Fix}" TextWrapping="Wrap" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource TermFg}" />
+              </Border>
+            </StackPanel>
+          </StackPanel>
+        </Expander>
+      </Border>
+    </DataTemplate>
+</ResourceDictionary>

@@ -424,3 +424,33 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# ---- NetRecon ----
+# Binaries: shipped outside git
+*.exe
+*.dll
+*.apk
+*.aab
+*.zip
+*.o
+desktop/engine/build/
+
+# Signing keys and secrets
+*.keystore
+*.jks
+*.pfx
+.env
+
+# MAC vendor lists made by tools/fetch_oui.py
+oui.txt
+oui_embedded.txt
+
+# Scan results (hold the data of real networks)
+scan.json
+*.pcap
+*.pcapng
+*.nrsite
+*.netsite
+*.netplan
+netrecon_*.json
+device-audits/

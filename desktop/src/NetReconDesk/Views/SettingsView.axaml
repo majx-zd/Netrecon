@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             xmlns:local="using:NetReconDesk.Views"
+             x:Class="NetReconDesk.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <Grid ColumnDefinitions="*,*">
+    <ScrollViewer Grid.Column="0">
+      <StackPanel>
+        <c:TilePanel x:Name="SetTheme" Title="Appearance" Icon="{StaticResource IconSun}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="Theme" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding ThemeNames}" SelectedIndex="{Binding ThemeIndex}" Width="180" />
+          </StackPanel>
+        </c:TilePanel>
+        <c:TilePanel x:Name="SetNpcap" Title="Npcap (packet capture driver)" Icon="{StaticResource IconPlug}">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Ellipse Width="10" Height="10" Fill="{Binding NpcapInstalled, Converter={x:Static local:Conv.BoolToOkBrush}}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding NpcapInfo}" TextWrapping="Wrap" MaxWidth="520" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="accent" Content="Download Npcap" Command="{Binding InstallNpcapCommand}" IsVisible="{Binding !NpcapInstalled}" />
+              <CheckBox Content="Don't use Npcap even if installed (--no-npcap)" IsChecked="{Binding NoNpcap}" />
+            </StackPanel>
+          </StackPanel>
+        </c:TilePanel>
+        <c:TilePanel x:Name="SetOui" Title="Vendor database (OUI)" Icon="{StaticResource IconDownload}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="{Binding OuiInfo}" TextWrapping="Wrap" />
+            <Button Classes="ghost" Content="Update from IEEE now" Command="{Binding UpdateOuiCommand}" IsEnabled="{Binding !Busy}" HorizontalAlignment="Left" />
+          </StackPanel>
+        </c:TilePanel>
+        <c:TilePanel Title="Data" Icon="{StaticResource IconFolder}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Scans, socket maps and rack layouts are stored per site in:" Classes="muted small" />
+            <Grid x:Name="SetDataFolder" ColumnDefinitions="*,6,Auto,6,Auto">
+              <TextBox Text="{Binding DataFolder}" IsReadOnly="True" />
+              <Button Grid.Column="2" Classes="ghost" Content="Change…" Command="{Binding BrowseDataFolderCommand}" />
+              <Button Grid.Column="4" Classes="ghost" Content="Open" Command="{Binding OpenDataFolderCommand}" />
+            </Grid>
+            <CheckBox x:Name="SetCsv" Content="CSV with ; separator (Excel with HR/EU regional settings)" IsChecked="{Binding CsvSemicolon}" />
+            <StackPanel x:Name="SetIdentify" Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="Socket identify: max. listen (s)" VerticalAlignment="Center" />
+              <NumericUpDown Value="{Binding IdentifyListen}" Minimum="10" Maximum="300" Increment="10" FormatString="0" Width="130" />
+            </StackPanel>
+            <StackPanel x:Name="SetSsh" Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="SSH user" VerticalAlignment="Center" />
+              <TextBox Text="{Binding SshUser}" Watermark="(current Windows user)" Width="180"
+                       ToolTip.Tip="Used by the right-click &quot;SSH to …&quot; option on the Devices page. Leave blank to connect as your Windows user." />
+              <TextBlock Text="port" VerticalAlignment="Center" />
+              <NumericUpDown Value="{Binding SshPort}" Minimum="1" Maximum="65535" Increment="1" FormatString="0" Width="130" />
+            </StackPanel>
+          </StackPanel>
+        </c:TilePanel>
+        <local:BrandSettingsView DataContext="{Binding Brand}" />
+        <local:MailSettingsView DataContext="{Binding Mail}" />
+        <c:TilePanel x:Name="SetEngine" Title="Scanner engine" Icon="{StaticResource IconScan}">
+          <StackPanel Spacing="8">
+            <SelectableTextBlock Text="{Binding EngineInfo}" TextWrapping="Wrap" Classes="small mono" />
+            <WrapPanel>
+              <Button Classes="ghost" Content="Use custom netrecon.exe…" Command="{Binding BrowseEngineCommand}" Margin="0,0,6,6" />
+              <Button Classes="ghost" Content="Use built-in" Command="{Binding UseBuiltInEngineCommand}" Margin="0,0,6,6" />
+              <Button Classes="ghost" Content="Open engine folder" Command="{Binding OpenEngineFolderCommand}" Margin="0,0,6,6" />
+              <Button Classes="ghost" Content="List adapters" Command="{Binding ListAdaptersCommand}" Margin="0,0,6,6" />
+              <Button Classes="ghost" Content="Engine --help" Command="{Binding EngineHelpCommand}" Margin="0,0,6,6" />
+            </WrapPanel>
+          </StackPanel>
+        </c:TilePanel>
+        <c:TilePanel x:Name="SetPermissions" Title="Permissions" Icon="{StaticResource IconSecurity}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="{Binding AdminInfo}" TextWrapping="Wrap" />
+            <Button Classes="ghost" Content="Restart as administrator" Command="{Binding RestartAsAdminCommand}" HorizontalAlignment="Left" />
+          </StackPanel>
+        </c:TilePanel>
+        <TextBlock Text="{Binding AppVersion}" Classes="muted small" Margin="8" />
+      </StackPanel>
+    </ScrollViewer>
+    <c:TilePanel Grid.Column="1" Title="Output" Background="{DynamicResource TermBg}">
+      <ScrollViewer>
+        <SelectableTextBlock Text="{Binding Output}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource TermFg}" TextWrapping="Wrap" />
+      </ScrollViewer>
+    </c:TilePanel>
+  </Grid>
+</UserControl>

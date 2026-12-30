@@ -1,0 +1,895 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:m="using:NetReconDesk.Models"
+             xmlns:c="using:NetReconDesk.Controls"
+             xmlns:v="using:NetReconDesk.Views"
+             x:Class="NetReconDesk.Views.RackView"
+             x:Name="Root"
+             x:DataType="vm:RackViewModel">
+  <Grid ColumnDefinitions="400,*">
+    <ScrollViewer Grid.Column="0">
+      <StackPanel>
+        <c:TilePanel Title="Which switch port is this socket?" Icon="{StaticResource IconPlug}">
+          <StackPanel Spacing="10">
+            <Border Padding="10" CornerRadius="8" Background="{DynamicResource PanelAlt}">
+              <StackPanel Spacing="4">
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12.5" />
+                <StackPanel Spacing="4" IsVisible="{Binding Busy}">
+                  <TextBlock Text="{Binding BusyText}" Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding BusyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <v:ScanProgress DataContext="{Binding Progress}" ShowDetail="True" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <Grid ColumnDefinitions="*,6,*">
+              <Button Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8,10"
+                      Command="{Binding IdentifyCommand}" IsEnabled="{Binding !Busy}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <c:LineIcon Data="{StaticResource IconBolt}" Width="14" Height="14" Foreground="{DynamicResource OnAccent}" />
+                  <TextBlock Text="Identify socket" />
+                </StackPanel>
+              </Button>
+              <Button Grid.Column="2" Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8,10"
+                      Command="{Binding PopulateCommand}" IsEnabled="{Binding !Busy}"
+                      ToolTip.Tip="Fill every switch port with the devices behind it: scan MAC tables, plus the MikroTik's own port list, bridge host table, ARP and DHCP leases when the MikroTik login below is filled in (one login per click, never retried).">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <c:LineIcon Data="{StaticResource IconDevices}" Width="14" Height="14" />
+                  <TextBlock Text="Populate list" />
+                </StackPanel>
+              </Button>
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="Identify listens up to" Classes="muted small" VerticalAlignment="Center" />
+              <NumericUpDown Value="{Binding ListenSeconds}" Minimum="10" Maximum="300" Increment="10" FormatString="0" Width="120" />
+              <TextBlock Text="seconds" Classes="muted small" VerticalAlignment="Center" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding Results}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:IdentifyResult">
+                  <Border Background="{DynamicResource WindowBg}" CornerRadius="8" Padding="12" Margin="0,0,0,6" BorderBrush="{DynamicResource Accent}" BorderThickness="1">
+                    <Grid ColumnDefinitions="70,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                      <TextBlock Text="{Binding Proto}" Foreground="{DynamicResource Accent}" FontWeight="Bold" />
+                      <TextBlock Grid.Column="1" Text="{Binding Switch}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
+                      <TextBlock Grid.Row="1" Text="PORT" Classes="label" VerticalAlignment="Center" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource ChartBlue}"><Run Text="{Binding Port}" /><Run Text="  " /><Run Text="{Binding PortDesc}" FontSize="12" FontWeight="Normal" Foreground="{DynamicResource Muted}" /></TextBlock>
+                      <TextBlock Grid.Row="2" Text="VLAN" Classes="label" />
+                      <TextBlock Grid.Row="2" Grid.Column="1"><Run Text="{Binding VlanText}" FontWeight="SemiBold" /><Run Text="   voice " Foreground="{DynamicResource Muted}" /><Run Text="{Binding VoiceText}" /></TextBlock>
+                      <TextBlock Grid.Row="3" Text="MODEL" Classes="label" />
+                      <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Model}" TextWrapping="Wrap" Classes="small" />
+                      <TextBlock Grid.Row="4" Text="MGMT" Classes="label" />
+                      <TextBlock Grid.Row="4" Grid.Column="1" Classes="small mono"><Run Text="{Binding Mgmt}" /><Run Text="  " /><Run Text="{Binding Chassis}" /></TextBlock>
+                      <TextBlock Grid.Row="5" Text="CAPS" Classes="label" />
+                      <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Caps}" Classes="small muted" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Spacing="6" IsVisible="{Binding HasResult}">
+              <TextBlock Text="Which socket is this? (wall socket / patch-panel port)" Classes="label" />
+              <TextBox Text="{Binding Label}" Watermark="e.g. Ured 3 - A / PP1-14" />
+              <Grid ColumnDefinitions="*,8,*">
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding SaveLabelCommand}" Content="Save" />
+                <Button Grid.Column="2" Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding SaveAndNextCommand}" Content="Save &amp; identify next" />
+              </Grid>
+            </StackPanel>
+            <TextBlock Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding !Npcap}"
+                       Text="Needs Npcap and a cable: switches don't send LLDP/CDP over Wi-Fi. Install Npcap from Settings." />
+          </StackPanel>
+        </c:TilePanel>
+
+        <c:TilePanel Title="Vendor logins" Icon="{StaticResource IconKey}">
+          <StackPanel Spacing="8">
+            <TextBlock TextWrapping="Wrap" Classes="muted small"
+                       Text="UniFi, MikroTik, Cisco, Meraki, Aruba, TP-Link Omada, D-Link, HP and any SSH switch: log in once and the rack gets exact ports, link state, PoE, VLANs, firmware and the clients on every port." />
+            <TextBlock Classes="small"><Run Text="{Binding VendorLoginCount}" FontWeight="SemiBold" /><Run Text=" login(s) of this site read by Scan &amp; Populate" Foreground="{DynamicResource Muted}" /></TextBlock>
+            <Button Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding ReadAllConfigsCommand}" IsEnabled="{Binding !Busy}"
+                    ToolTip.Tip="Logs in once to every saved login, reads the running configuration and rebuilds the rack to match: real devices replace the planned ones, VLANs get the real subnets, gateways and DHCP pools, ports their real VLANs, the WAN its real setup, and neighbours become cables. The rack before is backed up in the site folder.">
+              <TextBlock Text="Read config &amp; build rack" FontWeight="SemiBold" />
+            </Button>
+            <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnOpenVendors">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <c:LineIcon Data="{StaticResource IconKey}" Width="13" Height="13" />
+                <TextBlock Text="Add or manage logins" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </c:TilePanel>
+
+        <c:TilePanel Title="Blink the real port LED" Icon="{StaticResource IconBolt}">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,8,128">
+              <Button Classes="ghost" HorizontalAlignment="Stretch" Command="{Binding BlinkActivityCommand}" IsEnabled="{Binding !Busy}"
+                      ToolTip.Tip="Bursts of frames to our own MAC: only this port's LED flickers (3-burst pattern). No login needed.">
+                <StackPanel>
+                  <TextBlock Text="Activity pattern" FontWeight="SemiBold" />
+                  <TextBlock Text="any switch, no login" Classes="muted small" />
+                </StackPanel>
+              </Button>
+              <NumericUpDown Grid.Column="2" Value="{Binding BlinkSeconds}" Minimum="3" Maximum="120" Increment="5" FormatString="0" />
+            </Grid>
+            <Grid ColumnDefinitions="*,8,128">
+              <Button Classes="ghost" HorizontalAlignment="Stretch" Command="{Binding BlinkFlapCommand}" IsEnabled="{Binding !Busy}"
+                      ToolTip.Tip="Disables/enables the laptop NIC so the port LED goes dark. Needs Administrator; laptop offline ~20 s.">
+                <StackPanel>
+                  <TextBlock Text="Link flap" FontWeight="SemiBold" />
+                  <TextBlock Text="needs admin, laptop offline briefly" Classes="muted small" />
+                </StackPanel>
+              </Button>
+              <NumericUpDown Grid.Column="2" Value="{Binding FlapCycles}" Minimum="1" Maximum="10" FormatString="0" />
+            </Grid>
+            <Border Padding="10" CornerRadius="8" Background="{DynamicResource PanelAlt}">
+              <StackPanel Spacing="6">
+                <TextBlock Text="MikroTik API (read config, Populate list, blink any port)" FontWeight="SemiBold" FontSize="12.5" />
+                <Grid ColumnDefinitions="*,6,80">
+                  <TextBox Text="{Binding MtHost}" Watermark="router IP or public IP" />
+                  <NumericUpDown Grid.Column="2" Value="{Binding MtPort}" Minimum="1" Maximum="65535" FormatString="0" ShowButtonSpinner="False" />
+                </Grid>
+                <Grid ColumnDefinitions="*,6,*">
+                  <TextBox Text="{Binding MtUser}" Watermark="user" />
+                  <TextBox Grid.Column="2" Text="{Binding MtPass}" PasswordChar="•" Watermark="password" />
+                </Grid>
+                <ToggleSwitch IsChecked="{Binding MtRemote}" OnContent="Remote site (public IP): on" OffContent="Remote site (public IP): off" FontSize="12" MinWidth="0" Margin="0,-4,0,-2"
+                              ToolTip.Tip="On: you are not at the site and log in to its router over the internet. Scan &amp; Populate, Scan, Monitoring and Read config then show only what is behind that router; the network this PC is on is never scanned. Off: you are on site or on its VPN." />
+                <TextBlock IsVisible="{Binding MtRemote}" Text="Only the network behind this router is scanned, not the one you are on. Port 8728 is unencrypted: over the internet, api-ssl (8729) or a VPN is safer." Classes="muted small" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,6,Auto">
+                  <TextBox Text="{Binding MtIface}" Watermark="interface, e.g. ether7" />
+                  <Button Grid.Column="2" Classes="accent" Content="Blink" Command="{Binding BlinkMikrotikCommand}" IsEnabled="{Binding !Busy}" />
+                </Grid>
+                <Button Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding ReadRouterConfigCommand}" IsEnabled="{Binding !Busy}"
+                        ToolTip.Tip="Logs in once (never retried) and reads interfaces, bridge ports and VLANs, IP addresses, DHCP servers and pools, DHCP/PPPoE clients, NAT, the default route and neighbours. The router takes the place of a planned RB model in the rack and the network plan is set to its real configuration.">
+                  <TextBlock Text="Read config &amp; build rack" FontWeight="SemiBold" />
+                </Button>
+                <TextBlock Text="Password is only kept in memory. Needs /ip service enable api. A read-only user is enough for Read config and Populate (blink needs write)." Classes="muted small" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </c:TilePanel>
+
+        <c:TilePanel Title="Port tools service">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{Binding AdapterText}" Classes="small" TextWrapping="Wrap" />
+            <WrapPanel>
+              <Button Classes="ghost" Content="Start" Command="{Binding StartServiceCommand}" IsVisible="{Binding !ServiceRunning}" Margin="0,0,6,6" />
+              <Button Classes="ghost" Content="Stop" Command="{Binding StopServiceCommand}" IsVisible="{Binding ServiceRunning}" Margin="0,0,6,6" />
+              <Button Classes="ghost" Command="{Binding OpenRackEditorCommand}" IsEnabled="{Binding ServiceRunning}" Margin="0,0,6,6"
+                      ToolTip.Tip="The full rack editor (drag devices into U positions, patch panels) in your browser">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <c:LineIcon Data="{StaticResource IconExternal}" Width="13" Height="13" />
+                  <TextBlock Text="Rack editor in browser" />
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+          </StackPanel>
+        </c:TilePanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <ScrollViewer Grid.Column="1" x:Name="RightScroll" HorizontalScrollBarVisibility="Disabled">
+    <Grid x:Name="RightGrid">
+      <Grid.RowDefinitions><RowDefinition Height="*" MinHeight="200" /><RowDefinition Height="6" /><RowDefinition Height="420" MinHeight="150" /></Grid.RowDefinitions>
+      <c:TilePanel Grid.Row="0" Title="Rack" Icon="{StaticResource IconRack}">
+        <c:TilePanel.HeaderRight>
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <StackPanel Orientation="Horizontal" Spacing="4"><Ellipse Width="7" Height="7" Fill="{DynamicResource ChartGreen}" VerticalAlignment="Center" /><TextBlock Text="device learned" Classes="muted small" /></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="4"><Ellipse Width="7" Height="7" Fill="{DynamicResource ChartBlue}" VerticalAlignment="Center" /><TextBlock Text="uplink" Classes="muted small" /></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="4"><Rectangle Width="7" Height="7" Fill="{DynamicResource Accent}" VerticalAlignment="Center" /><TextBlock Text="socket labelled" Classes="muted small" /></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="4"><Line StartPoint="0,4" EndPoint="14,4" Stroke="{DynamicResource ChartBlue}" StrokeThickness="2" StrokeDashArray="1.2,1" VerticalAlignment="Center" /><TextBlock Text="suggested cable" Classes="muted small" /></StackPanel>
+          </StackPanel>
+        </c:TilePanel.HeaderRight>
+        <DockPanel>
+          <WrapPanel x:Name="RackTools" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,4">
+            <Border CornerRadius="6" Margin="0,0,10,4" Background="{DynamicResource Accent}" ToolTip.Tip="Scan the network this PC is connected to (no router or switch login needed) and put every router, switch, access point, NAS and NVR it finds into the rack with its real model faceplate and the cables the scan can prove. Saved vendor logins are read too, for exact ports, clients and VLANs. Click again while it runs to stop the scan.">
+              <StackPanel Orientation="Horizontal">
+                <Button Classes="accent" Padding="10,4" FontSize="12" Command="{Binding ScanAndPopulateCommand}" CornerRadius="6,0,0,6">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <c:LineIcon Data="{StaticResource IconScan}" Width="13" Height="13" Foreground="{DynamicResource OnAccent}" IsVisible="{Binding !ScanPopulating}" />
+                    <ProgressBar IsIndeterminate="True" Width="22" MinWidth="22" Height="4" VerticalAlignment="Center" IsVisible="{Binding ScanPopulating}" Foreground="{DynamicResource OnAccent}" />
+                    <TextBlock Text="Scan &amp; Populate" FontWeight="SemiBold" IsVisible="{Binding !ScanPopulating}" />
+                    <TextBlock Text="Stop scan" FontWeight="SemiBold" IsVisible="{Binding ScanPopulating}" />
+                  </StackPanel>
+                </Button>
+                <Rectangle Width="1" Fill="{DynamicResource OnAccent}" Opacity="0.35" Margin="0,4" />
+                <Button Classes="accent" Padding="6,4" FontSize="10" CornerRadius="0,6,6,0" ToolTip.Tip="What goes into the rack">
+                  <TextBlock Text="▾" />
+                  <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft">
+                      <StackPanel Spacing="6" Width="330">
+                        <TextBlock Text="SCAN &amp; POPULATE PUTS INTO THE RACK" Classes="label" />
+                        <TextBlock Text="Routers, firewalls and switches always." Classes="muted small" />
+                        <CheckBox IsChecked="{Binding PopulateWireless}" Content="Access points and wireless bridges" FontSize="12" />
+                        <CheckBox IsChecked="{Binding PopulateStorage}" Content="NAS, servers and UPS" FontSize="12" />
+                        <CheckBox IsChecked="{Binding PopulateNvr}" Content="NVRs / DVRs (not the cameras)" FontSize="12" />
+                        <CheckBox IsChecked="{Binding PopulatePatchPanels}" Content="Plan a patch panel above each switch" FontSize="12"
+                                  ToolTip.Tip="Patch panels can't be seen on the network. This adds a planned 24/48-port panel above every switch with 16+ copper ports, cabled 1:1 to the ports that have a device or a link." />
+                        <CheckBox IsChecked="{Binding PopulateCables}" Content="Draw the cables the scan can prove" FontSize="12"
+                                  ToolTip.Tip="Turns suggested cables with both ports known (from MAC tables, LLDP/CDP and vendor logins) into real cables" />
+                        <CheckBox IsChecked="{Binding PopulateSnap}" Content="Align the devices afterwards (Snap to rack)" FontSize="12"
+                                  ToolTip.Tip="When new devices were added: line everything up without gaps and close empty racks" />
+                        <Separator Margin="0,2" />
+                        <CheckBox IsChecked="{Binding PopulateVendors}" FontSize="12">
+                          <TextBlock><Run Text="Read this site's vendor logins too (" /><Run Text="{Binding VendorLoginCount}" /><Run Text=" saved)" /></TextBlock>
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding PopulateUseLastScan}" Content="Use the last scan (don't scan again)" FontSize="12" />
+                        <Button Classes="link" Content="Manage vendor logins…" Click="OnOpenVendors" FontSize="12" HorizontalAlignment="Left" />
+                      </StackPanel>
+                    </Flyout>
+                  </Button.Flyout>
+                </Button>
+              </StackPanel>
+            </Border>
+            <v:SitePicker Margin="0,0,10,4" MinWidth="190" IsEnabled="{Binding !ScanPopulating}" />
+            <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="8,4" Margin="0,0,10,4" VerticalAlignment="Center" ToolTip.Tip="{Binding RemoteText}"
+                    IsVisible="{Binding RemoteText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="REMOTE SITE" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
+            </Border>
+            <v:ScanProgress DataContext="{Binding ScanProgress}" IsVisible="{Binding Active}" Width="210" VerticalAlignment="Center" Margin="0,0,12,4" />
+            <TextBlock Text="{Binding ScanPopulateText}" Foreground="{DynamicResource Accent}" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,4"
+                       TextTrimming="CharacterEllipsis" MaxWidth="420" IsVisible="{Binding ScanPopulateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Button Classes="ghost" Padding="8,4" Margin="0,0,4,4" Command="{Binding UndoRackCommand}" ToolTip.Tip="{Binding UndoTip}" ToolTip.ShowOnDisabled="True"
+                    AutomationProperties.Name="Undo">
+              <c:LineIcon Data="{StaticResource IconUndo}" Width="14" Height="14" />
+            </Button>
+            <Button Classes="ghost" Padding="8,4" Margin="0,0,10,4" Command="{Binding RedoRackCommand}" ToolTip.Tip="{Binding RedoTip}" ToolTip.ShowOnDisabled="True"
+                    AutomationProperties.Name="Redo">
+              <c:LineIcon Data="{StaticResource IconRedo}" Width="14" Height="14" />
+            </Button>
+            <Button x:Name="AddModelButton" Classes="ghost" Padding="10,4" FontSize="12" Margin="0,0,10,4"
+                    ToolTip.Tip="Add a real device model (MikroTik, Ubiquiti, Planet, TP-Link, Cisco …) with its exact ports, for planning">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <TextBlock Text="+ Add model" />
+                <TextBlock Text="▾" FontSize="10" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <ComboBox ItemsSource="{Binding RackSizes}" SelectedItem="{Binding RackUnits}" MinWidth="80" Margin="0,0,10,4" ToolTip.Tip="Rack height in units">
+              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding StringFormat='{}{0}U'}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+            <CheckBox IsChecked="{Binding ShowSuggested}" Content="Suggested" FontSize="12" Margin="0,0,10,4"
+                      ToolTip.Tip="Show dashed cables guessed from the scan's MAC tables (which port sees which device)" />
+            <Button Classes="link" Content="Keep suggested" Command="{Binding AcceptSuggestedCommand}" FontSize="12" Margin="0,0,10,4"
+                    ToolTip.Tip="Turn every suggested cable with both ports known into a real cable" />
+            <Button Classes="link" Content="Clear cables" Command="{Binding ClearCablesCommand}" FontSize="12" Margin="0,0,10,4" />
+            <Button Classes="link" Content="Empty rack" Command="{Binding ClearRackCommand}" FontSize="12" Margin="0,0,10,4" />
+            <Button Classes="ghost" Content="⧉ Pop out rack" Click="OnPopOutRack" FontSize="12" Padding="8,2" Margin="0,0,10,4"
+                    ToolTip.Tip="Open the rack in its own big window (maximise it, put it on a second screen). Both stay in sync." />
+            <Button Classes="ghost" FontSize="12" Padding="8,2" Margin="0,0,6,4"
+                    ToolTip.Tip="Save this rack and its network plan (devices, cables, racks, VLANs, IPs, DHCP, hosts, internet connections) to a file">
+              <Button.Flyout>
+                <MenuFlyout>
+                  <MenuItem Header="Save as site…" Click="OnSaveAsSite" ToolTip.Tip="The rack as it is built (.netsite)" />
+                  <MenuItem Header="Save as plan…" Click="OnSaveAsPlan" ToolTip.Tip="A planned build you can load on any site (.netplan)" />
+                </MenuFlyout>
+              </Button.Flyout>
+              <StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Text="💾 Save as" /><TextBlock Text="▾" FontSize="10" VerticalAlignment="Center" /></StackPanel>
+            </Button>
+            <Button Classes="ghost" Content="📂 Load…" Click="OnLoadPlan" FontSize="12" Padding="8,2" Margin="0,0,6,4"
+                    ToolTip.Tip="Open a saved site or plan (.netsite / .netplan). It replaces the rack and plan shown here; the current one is kept as a backup file in the site folder." />
+            <Button Classes="ghost" Content="🖨 Print / PDF…" Click="OnPrintPdf" FontSize="12" Padding="8,2" Margin="0,0,6,4"
+                    ToolTip.Tip="Save a print layout as PDF: the rack picture, device list, cable schedule with details, VLANs / subnets / DHCP, interfaces, hosts and the plan check" />
+            <Button Classes="ghost" Content="🏷 Cable schedule" Click="OnOpenCableSchedule" FontSize="12" Padding="8,2" Margin="0,0,6,4"
+                    ToolTip.Tip="All cables in a table: label, type, colour, length, patch panel port and notes. Print it or export it to Excel / CSV." />
+            <Button Classes="ghost" Content="🖼 Export as Image" Click="OnExportImage" FontSize="12" Padding="8,2" Margin="0,0,10,4"
+                    ToolTip.Tip="Save the whole rack as shown (all racks, current filter and colours) as PNG and SVG in the site folder, under rack-images" />
+            <Button Classes="link" Content="+ Rack" Command="{Binding AddRackCommand}" FontSize="12" Margin="0,0,14,4"
+                    ToolTip.Tip="Add another rack next to this one. Right-click above a rack to rename or remove it. Drag devices and cables between racks." />
+            <TextBlock Text="{Binding RackSummary}" Classes="muted small" VerticalAlignment="Center" Margin="0,0,14,4" />
+            <Border CornerRadius="6" Margin="0,0,6,4" Background="{DynamicResource PanelAlt}">
+              <StackPanel Orientation="Horizontal">
+                <Button Classes="ghost" Content="⇱ Snap to rack" FontSize="12" Padding="8,2" CornerRadius="6,0,0,6" Command="{Binding SnapToRackCommand}"
+                        ToolTip.Tip="Line the devices up from the top without gaps, close racks that are left empty, and resize the racks and devices so everything fits the view. Order and cables stay. Ctrl+Z puts the devices back." />
+                <Button Classes="ghost" Padding="6,2" FontSize="10" CornerRadius="0,6,6,0" ToolTip.Tip="Snap options" AutomationProperties.Name="Snap options">
+                  <TextBlock Text="▾" VerticalAlignment="Center" />
+                  <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft">
+                      <StackPanel Spacing="6" Width="300">
+                        <CheckBox IsChecked="{Binding AutoSnap}" Content="Snap after every add and remove" FontSize="12"
+                                  ToolTip.Tip="Closes the gap in the rack each time you add or remove a device. Devices stay in their rack." />
+                        <Button Classes="link" Content="Close gaps only, keep every device in its rack" FontSize="12" HorizontalAlignment="Left" Command="{Binding SnapInsideRacksCommand}" />
+                      </StackPanel>
+                    </Flyout>
+                  </Button.Flyout>
+                </Button>
+              </StackPanel>
+            </Border>
+            <ToggleButton IsChecked="{Binding FitView}" Content="⤢ Fit view" FontSize="12" Padding="8,3" Margin="0,0,10,4"
+                          ToolTip.Tip="On: all racks are resized to fit the visible area. Off: full size, scroll to see the rest." />
+            <ToggleButton IsChecked="{Binding ShowUnknown}" Content="{Binding UnknownText}" FontSize="12" Padding="8,3" Margin="0,0,10,4" IsEnabled="{Binding HasUnknown}"
+                          ToolTip.ShowOnDisabled="True"
+                          ToolTip.Tip="Show or hide devices that could not be recognised: only their address and the maker of the network card are known. Hidden, they are never put in the rack. A device you drag in yourself, or that has a cable, always stays." />
+            <CheckBox IsChecked="{Binding ShowVirtual}" Content="{Binding VirtualText}" FontSize="12" Margin="0,0,10,4"
+                      ToolTip.Tip="Show virtual machines and containers found on the network. Off: the rack holds only real hardware. A virtual router that is the network's gateway always stays." />
+            <CheckBox IsChecked="{Binding ShowCables}" Content="Cables" FontSize="12" Margin="0,0,10,4"
+                      ToolTip.Tip="Untick to hide all cables for an uncluttered view. The cable of the port you click stays visible." />
+            <CheckBox IsChecked="{Binding ShowVlans}" Content="VLAN colours" FontSize="12" Margin="0,0,10,4"
+                      ToolTip.Tip="Colour ports by their planned VLAN (number = access VLAN, T = trunk with its tagged VLANs as stripes)" />
+            <ComboBox ItemsSource="{Binding CableColorModes}" SelectedItem="{Binding CableColorChoice}" MinWidth="170" FontSize="12" Margin="0,0,10,4"
+                      ToolTip.Tip="VLAN: cable colour = the VLAN on it (light grey = trunk); cables without a VLAN get one colour per device pair. Device pair: all cables between the same two devices share a colour. Real cable: the colour written down in the cable details, else the colour picked when it was drawn." />
+            <ComboBox ItemsSource="{Binding FilterOptions}" SelectedItem="{Binding NetFilterChoice}" MinWidth="200" FontSize="12" Margin="0,0,10,4"
+                      ToolTip.Tip="Show only the cables and ports of one VLAN or IP range (planned VLANs, and IP ranges the scan found on the ports)" />
+            <Button x:Name="PlanIssuesButton" Classes="ghost" Padding="8,2" Margin="0,0,10,4" VerticalAlignment="Center" Command="{Binding ToggleIssuePanelCommand}"
+                    ToolTip.Tip="Click to see every problem in the plan and how to fix it">
+              <TextBlock FontSize="12" Foreground="{Binding PlanSummaryBrush}"><Run Text="{Binding PlanSummaryText}" /><Run Text="  ▾" /></TextBlock>
+            </Button>
+            <ToggleButton IsChecked="{Binding BoxSelect}" Content="⬚ Select ports" FontSize="12" Padding="8,3" Margin="0,0,8,4"
+                          ToolTip.Tip="On: left-drag draws a box that selects ports (like selecting units in a strategy game). Off: Shift+drag, or a drag that starts on empty rack space, also selects. Ctrl+drag adds to the selection, Ctrl+click adds or removes one port." />
+            <CheckBox IsChecked="{Binding AutoConnect}" Content="Auto-connect" FontSize="12" Margin="0,0,10,4"
+                      ToolTip.Tip="Select ports on two devices (in one box, or one box and then another) and they are cabled 1:1 in port order. Ports that already have a cable are skipped." />
+            <TextBlock Text="{Binding SelectionText}" Foreground="{DynamicResource Accent}" FontSize="12" VerticalAlignment="Center" Margin="0,0,0,4"
+                       TextTrimming="CharacterEllipsis" MaxWidth="560" />
+          </WrapPanel>
+          <Border DockPanel.Dock="Top" IsVisible="{Binding HasForeign}" Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12,8" Margin="0,0,0,8"
+                  BorderBrush="{DynamicResource Accent}" BorderThickness="1">
+            <StackPanel Spacing="6">
+              <TextBlock Text="{Binding ForeignTitle}" FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap" />
+              <TextBlock Classes="muted small" TextWrapping="Wrap"
+                         Text="Their addresses are outside the networks of this site's newest scan and of its own router logins. Untick what you want to keep. The rack is backed up in the site folder before anything is removed." />
+              <ScrollViewer MaxHeight="110">
+                <ItemsControl ItemsSource="{Binding Foreign}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ForeignRow">
+                      <CheckBox IsChecked="{Binding Remove}" Margin="0,0,16,0"><TextBlock Text="{Binding Text}" FontSize="12" /></CheckBox>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="accent" Content="Remove ticked from this rack" FontSize="12" Padding="10,4" Command="{Binding RemoveForeignCommand}" />
+                <Button Classes="ghost" Content="Keep all" FontSize="12" Padding="10,4" Command="{Binding KeepForeignCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <Border DockPanel.Dock="Top" IsVisible="{Binding HasGuessed}" Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12,8" Margin="0,0,0,8"
+                  BorderBrush="{DynamicResource Accent}" BorderThickness="1">
+            <StackPanel Spacing="6">
+              <TextBlock Text="{Binding GuessedTitle}" FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap" />
+              <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding GuessedText}" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="accent" Content="{Binding GuessedButton}" FontSize="12" Padding="10,4" Command="{Binding RemoveGuessedCommand}" />
+                <Button Classes="ghost" Content="Keep them in the rack" FontSize="12" Padding="10,4" Command="{Binding KeepGuessedCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <Border DockPanel.Dock="Top" IsVisible="{Binding ShowIssuePanel}" Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12,8" Margin="0,0,0,8"
+                  BorderBrush="{Binding PlanSummaryBrush}" BorderThickness="1">
+            <DockPanel>
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                <Button DockPanel.Dock="Right" Classes="ghost" Content="✕" Padding="6,0" Command="{Binding ToggleIssuePanelCommand}" ToolTip.Tip="Close" />
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                  <TextBlock Text="PLAN CHECK: what is wrong and how to fix it" Classes="label" VerticalAlignment="Center" />
+                  <Button x:Name="FixIssuesButton" Click="OnFixIssues" Classes="accent" Content="{Binding FixButtonText}" FontSize="12" Padding="10,3" Margin="0" Command="{Binding FixIssuesCommand}"
+                        ToolTip.Tip="Applies the fixes below that have one clear answer: matches VLANs on both ends of a cable, connects WAN ports to an internet box, and draws cables the scan is sure about. Changes this rack and plan only, not your real devices. Ctrl+Z takes it back." />
+                </StackPanel>
+              </DockPanel>
+              <TextBlock DockPanel.Dock="Bottom" Classes="muted small" TextWrapping="Wrap" Margin="0,4,0,0"
+                         Text="Click a problem (or Show) to highlight its ports, cables and path in the rack; click again to clear. Ports with a problem have a red (error) or yellow (warning) ring: hover one to see why." />
+              <ScrollViewer x:Name="IssueScroll" MaxHeight="230">
+                <StackPanel>
+              <Border IsVisible="{Binding ShowFixReport}" Background="{DynamicResource Panel}" CornerRadius="6" Padding="10,8" Margin="0,0,14,8">
+                <DockPanel>
+                  <DockPanel DockPanel.Dock="Top">
+                    <Button DockPanel.Dock="Right" Classes="ghost" Content="✕" Padding="6,0" Command="{Binding CloseFixReportCommand}" ToolTip.Tip="Close the summary" />
+                    <Button DockPanel.Dock="Right" Classes="ghost" Content="↶ Undo fixes" FontSize="12" Padding="8,1" Margin="8,0" IsVisible="{Binding HasFixed}" Command="{Binding UndoFixesCommand}" ToolTip.Tip="Take back all fixes (Ctrl+Z)" />
+                    <TextBlock Text="{Binding FixTitle}" FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  </DockPanel>
+                    <StackPanel Spacing="3" Margin="0,6,0,0">
+                      <TextBlock Text="FIXED IN THE PLAN (your real devices are not changed)" Classes="label" IsVisible="{Binding HasFixed}" />
+                      <ItemsControl ItemsSource="{Binding FixedList}">
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String">
+                          <Grid ColumnDefinitions="18,*" Margin="0,0,0,2"><TextBlock Text="✔" Foreground="{DynamicResource ChartGreen}" FontSize="12" /><SelectableTextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" FontSize="12" /></Grid>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <TextBlock Text="LEFT FOR YOU" Classes="label" IsVisible="{Binding HasLeft}" Margin="0,4,0,0" />
+                      <ItemsControl ItemsSource="{Binding LeftList}">
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String">
+                          <Grid ColumnDefinitions="18,*" Margin="0,0,0,2"><TextBlock Text="•" FontSize="12" /><SelectableTextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" FontSize="12" /></Grid>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                </DockPanel>
+              </Border>
+                <ItemsControl ItemsSource="{Binding PlanIssues}">
+                          <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="m:PlanIssue">
+                            <Grid ColumnDefinitions="18,*,Auto" Margin="0,0,0,6" Background="Transparent" Cursor="Hand" Tapped="OnIssueTapped"
+                                  ToolTip.Tip="Click to highlight the ports and cables of this problem in the rack (click again to clear)">
+                              <TextBlock Text="{Binding Icon}" Foreground="{Binding Brush}" FontSize="12" />
+                              <StackPanel Grid.Column="1">
+                                <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="12" />
+                                <TextBlock Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding Fix, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text="How to fix: " FontWeight="SemiBold" /><Run Text="{Binding Fix}" /></TextBlock>
+                              </StackPanel>
+                              <Button Grid.Column="2" Classes="link" Content="Show" FontSize="12" Padding="8,0" VerticalAlignment="Top"
+                                      IsVisible="{Binding HasPort}" Click="OnShowIssue" ToolTip.Tip="Highlight it in the rack" />
+                            </Grid>
+                          </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                </StackPanel>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+          <TextBlock DockPanel.Dock="Top" Classes="muted small" Margin="0,0,0,8" TextTrimming="CharacterEllipsis" MaxLines="1"
+                     Text="Drag devices in from the list below. Drag port → port to add a cable, drag a cable to re-route it, drag a plug to re-plug. Right-click for options."
+                     ToolTip.Tip="Drag devices in from the list below. Drag port → port to add a cable, drag a cable to re-route it, drag a plug to re-plug (drop it on empty space to unplug). Double-click a cable to straighten it. Right-click a device, port or cable for options." />
+          <ScrollViewer x:Name="RackScroll" HorizontalScrollBarVisibility="Auto">
+            <c:RackZoom Fit="{Binding FitView}">
+            <c:RackCanvas x:Name="RackControl" Devices="{Binding Placed}" Cables="{Binding Cables}" Suggested="{Binding Suggested}"
+                          Units="{Binding RackUnits}" Revision="{Binding RackRevision}"
+                          HighlightSwitch="{Binding HighlightSwitch}" HighlightPort="{Binding HighlightPort}"
+                          BlinkPhase="{Binding BlinkPhase}" SelectedPort="{Binding SelectedPort}" SelectedDevice="{Binding SelectedDevice}"
+                          Plan="{Binding Plan}" ShowVlans="{Binding ShowVlans}" PathCables="{Binding PathCables}" PathPorts="{Binding PathPorts}"
+                          CableColorMode="{Binding CableColorMode}" NetFilter="{Binding NetFilter}"
+                          PortIssues="{Binding PortIssues}" PortLeases="{Binding PortLeases}"
+                          BoxSelect="{Binding BoxSelect}" AutoConnect="{Binding AutoConnect}" RackNames="{Binding RackNames}" DeviceIps="{Binding DeviceIps}" PortNet="{Binding PortNet}" ShowCables="{Binding ShowCables}" />
+            </c:RackZoom>
+          </ScrollViewer>
+        </DockPanel>
+      </c:TilePanel>
+      <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent" ToolTip.Tip="Drag to give the rack more or less room" />
+      <Grid Grid.Row="2" RowDefinitions="Auto,*">
+      <c:TilePanel Grid.Row="0" Title="Selected port">
+        <ScrollViewer MaxHeight="170" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="6" Margin="0,0,14,0">
+          <SelectableTextBlock Text="{Binding SelectedPortText}" TextWrapping="Wrap" FontSize="12.5" />
+          <WrapPanel IsVisible="{Binding HasPortEditor}" Orientation="Horizontal">
+            <TextBlock Text="VLAN plan" Classes="label" VerticalAlignment="Center" Margin="0,0,8,4" />
+            <ComboBox ItemsSource="{Binding PortModes}" SelectedItem="{Binding PortMode}" MinWidth="110" FontSize="12" Margin="0,0,8,4" />
+            <TextBlock Text="untagged / native" Classes="muted small" VerticalAlignment="Center" Margin="0,0,4,4" />
+            <ComboBox ItemsSource="{Binding PvidChoices}" SelectedItem="{Binding PortPvid}" MinWidth="80" FontSize="12" Margin="0,0,8,4"
+                      ToolTip.Tip="0 = none (trunk without native VLAN)" />
+            <TextBlock Text="tagged" Classes="muted small" VerticalAlignment="Center" Margin="0,0,4,4" />
+            <TextBox Text="{Binding PortTagged}" Watermark="all or 10,20,30-35" MinWidth="140" FontSize="12" Margin="0,0,8,4"
+                     ToolTip.Tip="Trunk only: &quot;all&quot; or a list like 10,20,30-35" />
+            <TextBlock Text="{Binding PortPlanHint}" Classes="muted small" VerticalAlignment="Center" Margin="0,0,0,4" />
+          </WrapPanel>
+          <WrapPanel IsVisible="{Binding HasPortEditor}" Orientation="Horizontal">
+            <TextBlock Text="Host on port" Classes="label" VerticalAlignment="Center" Margin="0,0,8,4" />
+            <ComboBox ItemsSource="{Binding HostModes}" SelectedItem="{Binding HostMode}" MinWidth="110" FontSize="12" Margin="0,0,8,4"
+                      ToolTip.Tip="Simulate a PC / phone / camera plugged in here: it gets an address from the simulated DHCP server of its VLAN, or uses a static IP" />
+            <TextBox Text="{Binding HostName}" Watermark="name, e.g. PC reception" MinWidth="150" FontSize="12" Margin="0,0,8,4" IsVisible="{Binding HasHost}" />
+            <TextBox Text="{Binding HostIp}" Watermark="192.168.10.50" MinWidth="120" FontSize="12" Margin="0,0,8,4" IsVisible="{Binding HostIsStatic}" />
+            <TextBlock Text="must be in VLAN" Classes="muted small" VerticalAlignment="Center" Margin="0,0,4,4" IsVisible="{Binding HasHost}" />
+            <ComboBox ItemsSource="{Binding HostVlanChoices}" SelectedItem="{Binding HostExpectText}" MinWidth="110" FontSize="12" Margin="0,0,8,4" IsVisible="{Binding HasHost}"
+                      ToolTip.Tip="Set it and plugging the host into a port of another VLAN is flagged as a mistake." />
+            <TextBlock Text="{Binding HostResult}" Foreground="{Binding HostResultBrush}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,4" />
+          </WrapPanel>
+          <WrapPanel IsVisible="{Binding HasPoeOut}" Orientation="Horizontal">
+            <CheckBox IsChecked="{Binding PortPoeOn}" Content="PoE out" FontSize="12" Margin="0,0,10,4"
+                      ToolTip.Tip="Untick to turn PoE off on this port (RouterOS poe-out=off, Cisco power inline never). A camera / AP that runs on PoE here loses power in the simulation." />
+            <TextBlock Text="{Binding PoeHint}" Classes="muted small" VerticalAlignment="Center" Margin="0,0,0,4" />
+          </WrapPanel>
+          <ScrollViewer MaxHeight="150" IsVisible="{Binding !!SelectedPortDevices.Count}">
+            <ItemsControl ItemsSource="{Binding SelectedPortDevices}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="m:PortDevice">
+                  <Border Background="{DynamicResource PanelAlt}" CornerRadius="6" Padding="10,6" Margin="0,0,6,6" MinWidth="220">
+                    <Border.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="Copy IP" Command="{Binding CopyIpCommand}" />
+                        <MenuItem Header="Copy MAC" Command="{Binding CopyMacCommand}" />
+                        <MenuItem Header="Copy name" Command="{Binding CopyNameCommand}" />
+                        <MenuItem Header="Copy vendor" Command="{Binding CopyVendorCommand}" />
+                        <Separator />
+                        <MenuItem Header="Copy all details" Command="{Binding CopyAllCommand}" />
+                        <Separator />
+                        <MenuItem Header="Add to rack" Click="OnAddToRack" />
+                      </ContextMenu>
+                    </Border.ContextMenu>
+                    <StackPanel>
+                      <SelectableTextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="12.5" />
+                      <SelectableTextBlock Classes="mono small"><Run Text="{Binding Ip}" /><Run Text="  " /><Run Text="{Binding Mac}" Foreground="{DynamicResource Muted}" /></SelectableTextBlock>
+                      <SelectableTextBlock Text="{Binding Vendor}" Classes="muted small" IsVisible="{Binding Vendor, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+        </ScrollViewer>
+      </c:TilePanel>
+      <c:TilePanel Grid.Row="1" Padding="0">
+        <TabControl SelectedIndex="{Binding BottomTab}" Padding="0,6,0,0">
+          <TabItem Header="Rack devices" FontSize="14">
+            <DockPanel>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
+                <ItemsControl ItemsSource="{Binding Categories}" VerticalAlignment="Center">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CategoryChip">
+                      <Button Content="{Binding Text}" Command="{Binding SelectCommand}" Padding="10,4" FontSize="12" CornerRadius="12"
+                              Classes.accent="{Binding IsSelected}" Classes.ghost="{Binding !IsSelected}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBox Grid.Column="1" Margin="10,0,0,0" Text="{Binding CandidateFilter}" Watermark="Search name, IP, MAC, model…" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" Margin="10,0,0,0" VerticalAlignment="Center">
+                  <CheckBox IsChecked="{Binding HideInRack}" Content="Hide placed" FontSize="12" />
+                  <TextBlock Text="{Binding CandidatesText}" Classes="muted small" VerticalAlignment="Center" />
+                </StackPanel>
+              </Grid>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="18,78,*,120,*,120,96" Margin="8,0,8,4">
+                <TextBlock Grid.Column="1" Text="TYPE" Classes="label" />
+                <TextBlock Grid.Column="2" Text="NAME" Classes="label" />
+                <TextBlock Grid.Column="3" Text="IP" Classes="label" />
+                <TextBlock Grid.Column="4" Text="MODEL / VENDOR" Classes="label" />
+                <TextBlock Grid.Column="5" Text="FOUND BY" Classes="label" />
+              </Grid>
+              <TextBlock DockPanel.Dock="Top" Classes="muted small" Margin="8,6" TextWrapping="Wrap" IsVisible="{Binding !Candidates.Count}"
+                         Text="No routers, switches, access points, NAS or servers found yet. Run a scan, then press &quot;Populate list&quot;. PCs, phones and printers are left out on purpose." />
+              <ListBox x:Name="CandidateList" Classes="plain" ItemsSource="{Binding Candidates}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="m:RackCandidate">
+                    <Grid ColumnDefinitions="18,78,*,120,*,120,96" Background="Transparent" Cursor="SizeAll">
+                      <ToolTip.Tip>
+                        <TextBlock Text="{Binding Details}" FontSize="12" />
+                      </ToolTip.Tip>
+                      <StackPanel Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="2"><Ellipse Width="2.5" Height="2.5" Fill="{DynamicResource Idle}" /><Ellipse Width="2.5" Height="2.5" Fill="{DynamicResource Idle}" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="2"><Ellipse Width="2.5" Height="2.5" Fill="{DynamicResource Idle}" /><Ellipse Width="2.5" Height="2.5" Fill="{DynamicResource Idle}" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="2"><Ellipse Width="2.5" Height="2.5" Fill="{DynamicResource Idle}" /><Ellipse Width="2.5" Height="2.5" Fill="{DynamicResource Idle}" /></StackPanel>
+                      </StackPanel>
+                      <Border Grid.Column="1" BorderBrush="{Binding KindBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding KindLabel}" Foreground="{Binding KindBrush}" FontSize="10" FontWeight="Bold" />
+                      </Border>
+                      <TextBlock Grid.Column="2" Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="3" Text="{Binding Ip}" Classes="mono small" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="4" TextTrimming="CharacterEllipsis" FontSize="12" VerticalAlignment="Center"><Run Text="{Binding Model}" /><Run Text="  " /><Run Text="{Binding PortsText}" Foreground="{DynamicResource Muted}" /></TextBlock>
+                      <TextBlock Grid.Column="5" Text="{Binding Source}" Classes="muted small" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <Button Grid.Column="6" Classes="ghost" Padding="8,3" FontSize="12" HorizontalAlignment="Right"
+                              Command="{Binding DataContext.AddCandidateCommand, ElementName=Root}" CommandParameter="{Binding}">
+                        <Panel>
+                          <TextBlock Text="Add to rack" IsVisible="{Binding !InRack}" />
+                          <TextBlock Text="✓ In rack" Foreground="{DynamicResource ChartGreen}" IsVisible="{Binding InRack}" ToolTip.Tip="Click to take it out of the rack" />
+                        </Panel>
+                      </Button>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </TabItem>
+          <TabItem Header="Model catalog" FontSize="14">
+            <DockPanel>
+              <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding CatalogVendors}" Margin="0,0,0,2">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:VendorChip">
+                    <Button Content="{Binding Text}" Command="{Binding SelectCommand}" Padding="9,3" FontSize="12" CornerRadius="12" Margin="0,0,4,4"
+                            Classes.accent="{Binding IsSelected}" Classes.ghost="{Binding !IsSelected}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
+                <ComboBox ItemsSource="{Binding CatalogTypes}" SelectedItem="{Binding CatalogType}" MinWidth="150" Margin="0,0,8,0" />
+                <TextBox Grid.Column="1" Text="{Binding CatalogFilter}" Watermark="Search model, SFP+, PoE, 48…" />
+                <TextBlock Grid.Column="2" Margin="10,0,0,0" Text="{Binding CatalogText}" Classes="muted small" VerticalAlignment="Center" />
+              </Grid>
+              <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,8,4" ItemSpacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="4"><Rectangle Width="11" Height="8" Fill="#0E1116" Stroke="#4A525F" StrokeThickness="1" VerticalAlignment="Center" /><TextBlock Text="RJ45" Classes="muted small" /></StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4"><Rectangle Width="11" Height="8" Fill="#07090C" Stroke="#9AA3B2" StrokeThickness="1.3" VerticalAlignment="Center" /><TextBlock Text="SFP cage" Classes="muted small" /></StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4"><Rectangle Width="11" Height="3" Fill="{DynamicResource ChartTeal}" VerticalAlignment="Center" /><TextBlock Text="2.5G" Classes="muted small" /></StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4"><Rectangle Width="11" Height="3" Fill="{DynamicResource ChartBlue}" VerticalAlignment="Center" /><TextBlock Text="10G / SFP+" Classes="muted small" /></StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4"><Rectangle Width="11" Height="3" Fill="{DynamicResource ChartPurple}" VerticalAlignment="Center" /><TextBlock Text="25G SFP28" Classes="muted small" /></StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4"><Rectangle Width="11" Height="3" Fill="{DynamicResource Accent}" VerticalAlignment="Center" /><TextBlock Text="40G QSFP+" Classes="muted small" /></StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4"><Polygon Points="7,0 7,7 0,7" Fill="{DynamicResource ChartYellow}" VerticalAlignment="Center" /><TextBlock Text="PoE out" Classes="muted small" /></StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4"><Polygon Points="7,0 7,7 0,7" Stroke="{DynamicResource ChartYellow}" StrokeThickness="1" VerticalAlignment="Center" /><TextBlock Text="PoE in" Classes="muted small" /></StackPanel>
+              </WrapPanel>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="18,74,76,1.2*,*,58,96" Margin="8,0,8,4">
+                <TextBlock Grid.Column="1" Text="TYPE" Classes="label" />
+                <TextBlock Grid.Column="2" Text="VENDOR" Classes="label" />
+                <TextBlock Grid.Column="3" Text="MODEL" Classes="label" />
+                <TextBlock Grid.Column="4" Text="PORTS" Classes="label" />
+                <TextBlock Grid.Column="5" Text="SIZE" Classes="label" />
+              </Grid>
+              <ListBox x:Name="CatalogList" Classes="plain" ItemsSource="{Binding CatalogModels}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="m:CatalogModel">
+                    <Grid ColumnDefinitions="18,74,76,1.2*,*,58,96" Background="Transparent" Cursor="SizeAll">
+                      <ToolTip.Tip>
+                        <TextBlock Text="{Binding Details}" FontSize="12" />
+                      </ToolTip.Tip>
+                      <StackPanel Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="2"><Ellipse Width="2.5" Height="2.5" Fill="{DynamicResource Idle}" /><Ellipse Width="2.5" Height="2.5" Fill="{DynamicResource Idle}" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="2"><Ellipse Width="2.5" Height="2.5" Fill="{DynamicResource Idle}" /><Ellipse Width="2.5" Height="2.5" Fill="{DynamicResource Idle}" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="2"><Ellipse Width="2.5" Height="2.5" Fill="{DynamicResource Idle}" /><Ellipse Width="2.5" Height="2.5" Fill="{DynamicResource Idle}" /></StackPanel>
+                      </StackPanel>
+                      <Border Grid.Column="1" BorderBrush="{Binding KindBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding KindLabel}" Foreground="{Binding KindBrush}" FontSize="10" FontWeight="Bold" />
+                      </Border>
+                      <TextBlock Grid.Column="2" Text="{Binding Vendor}" Classes="muted" FontSize="12.5" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="3" Text="{Binding Model}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="4" Text="{Binding Summary}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="5" Text="{Binding SizeText}" Classes="muted small" VerticalAlignment="Center" />
+                      <Button Grid.Column="6" Classes="ghost" Padding="8,3" FontSize="12" HorizontalAlignment="Right" Content="Add to rack"
+                              Command="{Binding DataContext.AddCatalogCommand, ElementName=Root}" CommandParameter="{Binding}" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </TabItem>
+          <TabItem Header="Network plan" FontSize="14">
+            <TabControl SelectedIndex="{Binding PlanTab}" Padding="0,4,0,0">
+              <TabItem Header="VLANs &amp; subnets" FontSize="12.5">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,6">
+                    <Button Classes="accent" Content="+ Add VLAN" Command="{Binding AddVlanCommand}" Padding="10,3" FontSize="12" />
+                    <Button Classes="link" Content="Copy plan summary" Command="{Binding CopyPlanSummaryCommand}" FontSize="12" />
+                    <Button Classes="link" Content="Clear port VLANs + IPs" Command="{Binding ClearPlanCommand}" FontSize="12" />
+                    <TextBlock Classes="muted small" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Text="Assign VLANs: right-click a port, or a device → VLANs on ports. Cable ports between switches as trunks." />
+                  </StackPanel>
+                  <Grid DockPanel.Dock="Top" ColumnDefinitions="26,70,*,150,130,150,60,190,30" Margin="4,0,4,4">
+                    <TextBlock Grid.Column="1" Text="VLAN ID" Classes="label" />
+                    <TextBlock Grid.Column="2" Text="NAME" Classes="label" />
+                    <TextBlock Grid.Column="3" Text="SUBNET" Classes="label" />
+                    <TextBlock Grid.Column="4" Text="GATEWAY" Classes="label" />
+                    <TextBlock Grid.Column="5" Text="ROUTED BY" Classes="label" />
+                    <TextBlock Grid.Column="6" Text="DHCP" Classes="label" />
+                    <TextBlock Grid.Column="7" Text="DHCP POOL" Classes="label" />
+                  </Grid>
+                  <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding VlanRows}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:VlanRow">
+                          <Grid ColumnDefinitions="26,70,*,150,130,150,60,190,30" Margin="4,0,4,4">
+                            <Button Background="{Binding ColorBrush}" Width="16" Height="16" CornerRadius="3" Padding="0" Command="{Binding NextColorCommand}" ToolTip.Tip="Click to change the colour" />
+                            <TextBox Grid.Column="1" Text="{Binding IdText}" Margin="0,0,6,0" FontSize="12" />
+                            <TextBox Grid.Column="2" Text="{Binding Name}" Watermark="name" Margin="0,0,6,0" FontSize="12" />
+                            <TextBox Grid.Column="3" Text="{Binding Subnet}" Watermark="192.168.10.0/24" Margin="0,0,6,0" FontSize="12" />
+                            <TextBox Grid.Column="4" Text="{Binding Gateway}" Watermark="192.168.10.1" Margin="0,0,6,0" FontSize="12" />
+                            <ComboBox Grid.Column="5" ItemsSource="{Binding DataContext.RouterNames, ElementName=Root}" SelectedItem="{Binding RouterName}" HorizontalAlignment="Stretch" Margin="0,0,6,0" FontSize="12" />
+                            <CheckBox Grid.Column="6" IsChecked="{Binding Dhcp}" />
+                            <TextBox Grid.Column="7" Text="{Binding Pool}" Watermark="{Binding PoolHint}" Margin="0,0,6,0" FontSize="12"
+                                     ToolTip.Tip="first - last address the simulated DHCP server hands out; empty = automatic" />
+                            <Button Grid.Column="8" Classes="ghost" Content="✕" Padding="6,2" Command="{Binding RemoveCommand}" ToolTip.Tip="Delete this VLAN" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </DockPanel>
+              </TabItem>
+              <TabItem Header="Device IPs" FontSize="12.5">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,6">
+                    <Button Classes="accent" Content="Auto-assign IPs" Command="{Binding AutoIpsCommand}" Padding="10,3" FontSize="12"
+                            ToolTip.Tip="Routers get their VLAN's gateway address, other devices the next free address of their management VLAN" />
+                    <TextBlock Classes="muted small" VerticalAlignment="Center" Text="Management IP and VLAN of each device in the rack." />
+                  </StackPanel>
+                  <Grid DockPanel.Dock="Top" ColumnDefinitions="80,*,110,160,*" Margin="4,0,4,4">
+                    <TextBlock Text="TYPE" Classes="label" />
+                    <TextBlock Grid.Column="1" Text="DEVICE" Classes="label" />
+                    <TextBlock Grid.Column="2" Text="MGMT VLAN" Classes="label" />
+                    <TextBlock Grid.Column="3" Text="IP ADDRESS" Classes="label" />
+                  </Grid>
+                  <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding DeviceIpRows}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DeviceIpRow">
+                          <Grid ColumnDefinitions="80,*,110,160,*" Margin="4,0,4,4">
+                            <Border BorderBrush="{Binding KindBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1" HorizontalAlignment="Left" VerticalAlignment="Center">
+                              <TextBlock Text="{Binding KindLabel}" Foreground="{Binding KindBrush}" FontSize="10" FontWeight="Bold" />
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <ComboBox Grid.Column="2" ItemsSource="{Binding VlanIds}" SelectedItem="{Binding MgmtVlan}" Margin="0,0,6,0" FontSize="12" HorizontalAlignment="Stretch" />
+                            <TextBox Grid.Column="3" Text="{Binding Ip}" Watermark="192.168.99.2" Margin="0,0,6,0" FontSize="12" />
+                            <TextBlock Grid.Column="4" Text="{Binding ScanIp}" Classes="muted small" VerticalAlignment="Center" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </DockPanel>
+              </TabItem>
+              <TabItem Header="Device config" FontSize="12.5">
+                <DockPanel>
+                  <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Classes="ghost" Content="⧉ Open in a window" Padding="8,2" FontSize="12" Margin="0,0,0,6"
+                          Click="OnPopOutConfig" ToolTip.Tip="Same editor in its own window (or double-click a device in the rack)" />
+                  <ScrollViewer>
+                    <v:DeviceConfigView Margin="0,0,8,0" />
+                  </ScrollViewer>
+                </DockPanel>
+              </TabItem>
+              <TabItem Header="Check &amp; test" FontSize="12.5">
+                <Grid ColumnDefinitions="*,10,*">
+                  <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                      <Button DockPanel.Dock="Right" Classes="accent" Content="{Binding FixButtonText}" FontSize="12" Padding="10,3" Margin="0" Command="{Binding FixIssuesCommand}"
+                        ToolTip.Tip="Applies the fixes below that have one clear answer: matches VLANs on both ends of a cable, connects WAN ports to an internet box, and draws cables the scan is sure about. Changes this rack and plan only, not your real devices. Ctrl+Z takes it back." />
+                      <TextBlock Text="PLAN CHECK" Classes="label" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ScrollViewer>
+                      <ItemsControl ItemsSource="{Binding PlanIssues}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="m:PlanIssue">
+                            <Grid ColumnDefinitions="18,*,Auto" Margin="0,0,0,6" Background="Transparent" Cursor="Hand" Tapped="OnIssueTapped"
+                                  ToolTip.Tip="Click to highlight the ports and cables of this problem in the rack (click again to clear)">
+                              <TextBlock Text="{Binding Icon}" Foreground="{Binding Brush}" FontSize="12" />
+                              <StackPanel Grid.Column="1">
+                                <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="12" />
+                                <TextBlock Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding Fix, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text="How to fix: " FontWeight="SemiBold" /><Run Text="{Binding Fix}" /></TextBlock>
+                              </StackPanel>
+                              <Button Grid.Column="2" Classes="link" Content="Show" FontSize="12" Padding="8,0" VerticalAlignment="Top"
+                                      IsVisible="{Binding HasPort}" Click="OnShowIssue" ToolTip.Tip="Highlight it in the rack" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </DockPanel>
+                  <DockPanel Grid.Column="2">
+                    <TextBlock DockPanel.Dock="Top" Text="PING TEST (SIMULATED)" Classes="label" Margin="0,0,0,4" />
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="40,*,6,*" RowDefinitions="Auto,4,Auto" Margin="0,0,0,6">
+                      <TextBlock Text="from" Classes="muted small" VerticalAlignment="Center" />
+                      <ComboBox Grid.Column="1" ItemsSource="{Binding PlanDevices}" SelectedItem="{Binding TestFrom}" HorizontalAlignment="Stretch" FontSize="12">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="m:RackDevice"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                      </ComboBox>
+                      <ComboBox Grid.Column="3" ItemsSource="{Binding TestFromPorts}" SelectedItem="{Binding TestFromPort}" HorizontalAlignment="Stretch" FontSize="12" />
+                      <TextBlock Grid.Row="2" Text="to" Classes="muted small" VerticalAlignment="Center" />
+                      <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding PlanDevices}" SelectedItem="{Binding TestTo}" HorizontalAlignment="Stretch" FontSize="12">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="m:RackDevice"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                      </ComboBox>
+                      <ComboBox Grid.Row="2" Grid.Column="3" ItemsSource="{Binding TestToPorts}" SelectedItem="{Binding TestToPort}" HorizontalAlignment="Stretch" FontSize="12" />
+                    </Grid>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,6">
+                      <Button Classes="accent" Content="Test" Command="{Binding RunTestCommand}" Padding="14,3" FontSize="12" />
+                      <Button Classes="ghost" Content="Internet test" Command="{Binding InternetTestCommand}" Padding="10,3" FontSize="12"
+                              ToolTip.Tip="Follow traffic from the 'from' device/port to the internet: VLAN → gateway → NAT → WAN → internet connection" />
+                      <Button Classes="link" Content="Clear path" Command="{Binding ClearPathCommand}" FontSize="12" />
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding TestSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"
+                               Foreground="{Binding TestOk, Converter={x:Static vm:RackViewModel.OkBrush}}" />
+                    <ScrollViewer>
+                      <SelectableTextBlock Text="{Binding TestDetails}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" TextWrapping="Wrap" />
+                    </ScrollViewer>
+                  </DockPanel>
+                </Grid>
+              </TabItem>
+              <TabItem Header="Hosts &amp; DHCP" FontSize="12.5">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Top" Text="{Binding LeaseSummary}" Classes="muted small" TextWrapping="Wrap" Margin="0,0,0,6" />
+                  <Grid DockPanel.Dock="Top" ColumnDefinitions="22,150,220,50,130,60,*,300" Margin="4,0,4,4">
+                    <TextBlock Grid.Column="1" Text="HOST" Classes="label" />
+                    <TextBlock Grid.Column="2" Text="PLUGGED INTO" Classes="label" />
+                    <TextBlock Grid.Column="3" Text="VLAN" Classes="label" />
+                    <TextBlock Grid.Column="4" Text="IP" Classes="label" />
+                    <TextBlock Grid.Column="5" Text="HOW" Classes="label" />
+                    <TextBlock Grid.Column="6" Text="RESULT" Classes="label" />
+                    <TextBlock Grid.Column="7" Text="INTERNET" Classes="label" />
+                  </Grid>
+                  <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding LeaseRows}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="m:NetSim+Lease">
+                          <Grid ColumnDefinitions="22,150,220,50,130,60,*,300" Margin="4,0,4,4">
+                            <TextBlock Text="{Binding Icon}" Foreground="{Binding Brush}" FontSize="12" />
+                            <TextBlock Grid.Column="1" Text="{Binding Host.Name}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="2" FontSize="12" TextTrimming="CharacterEllipsis"><Run Text="{Binding D.Name}" /><Run Text=" " /><Run Text="{Binding Port}" /></TextBlock>
+                            <TextBlock Grid.Column="3" Text="{Binding VlanText}" FontSize="12" />
+                            <SelectableTextBlock Grid.Column="4" Text="{Binding IpText}" FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                            <TextBlock Grid.Column="5" Text="{Binding ModeText}" Classes="muted small" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="6" Text="{Binding Status}" Foreground="{Binding Brush}" FontSize="12" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="7" Text="{Binding Internet}" Foreground="{Binding InternetBrush}" FontSize="12" TextWrapping="Wrap" Margin="6,0,0,0" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </DockPanel>
+              </TabItem>
+              <TabItem Header="Config" FontSize="12.5">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,6">
+                    <Button Classes="accent" Content="Copy config of selected device" Command="{Binding CopyConfigCommand}" Padding="10,3" FontSize="12" />
+                    <TextBlock Classes="muted small" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Text="Click a device in the rack. MikroTik → RouterOS commands, Cisco → IOS, others → VLAN port table. Review before pasting into a real device." />
+                  </StackPanel>
+                  <ScrollViewer>
+                    <SelectableTextBlock Text="{Binding ConfigText}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" />
+                  </ScrollViewer>
+                </DockPanel>
+              </TabItem>
+            </TabControl>
+          </TabItem>
+          <TabItem Header="Cable schedule" FontSize="14">
+            <v:CableScheduleView x:Name="CableTab" />
+          </TabItem>
+          <TabItem Header="Devices on ports" FontSize="14">
+            <DockPanel>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                <TextBox Text="{Binding PortFilter}" Watermark="Filter by name, IP, MAC, vendor, port, socket…" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="10,0,0,0" VerticalAlignment="Center">
+                  <CheckBox IsChecked="{Binding HideWan}" Content="LAN only" FontSize="12"
+                            ToolTip.Tip="Hide hosts seen on the WAN port or outside the scanned LAN subnets (e.g. the ISP modem's 192.168.100.x)" />
+                  <TextBlock Text="{Binding PortDevicesText}" Classes="muted small" VerticalAlignment="Center" />
+                  <Button Classes="link" Content="Copy table" Command="{Binding CopyPortDevicesCommand}" FontSize="12" />
+                  <Button Classes="link" Content="Export CSV" Command="{Binding ExportPortDevicesCommand}" FontSize="12" />
+                </StackPanel>
+              </Grid>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="120,70,100,*,110,130,*,50" Margin="8,0,8,4">
+                <TextBlock Text="SWITCH" Classes="label" />
+                <TextBlock Grid.Column="1" Text="PORT" Classes="label" />
+                <TextBlock Grid.Column="2" Text="SOCKET" Classes="label" />
+                <TextBlock Grid.Column="3" Text="NAME" Classes="label" />
+                <TextBlock Grid.Column="4" Text="IP" Classes="label" />
+                <TextBlock Grid.Column="5" Text="MAC" Classes="label" />
+                <TextBlock Grid.Column="6" Text="VENDOR" Classes="label" />
+                <TextBlock Grid.Column="7" Text="VLAN" Classes="label" />
+              </Grid>
+              <TextBlock DockPanel.Dock="Top" Classes="muted small" Margin="8,6" TextWrapping="Wrap" IsVisible="{Binding !PortDevices.Count}"
+                         Text="Press &quot;Populate list&quot; to fill this from the scan's switch MAC tables, or from a MikroTik's bridge host table (enter its login under &quot;Blink the real port LED&quot;)." />
+              <ListBox x:Name="PortDeviceList" Classes="plain" ItemsSource="{Binding PortDevices}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="m:PortDevice">
+                    <Grid ColumnDefinitions="120,70,100,*,110,130,*,50" Background="Transparent">
+                      <ToolTip.Tip>
+                        <TextBlock Text="{Binding Details}" FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                      </ToolTip.Tip>
+                      <Grid.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="Copy IP" Command="{Binding CopyIpCommand}" />
+                        <MenuItem Header="Copy MAC" Command="{Binding CopyMacCommand}" />
+                        <MenuItem Header="Copy name" Command="{Binding CopyNameCommand}" />
+                        <MenuItem Header="Copy vendor" Command="{Binding CopyVendorCommand}" />
+                        <Separator />
+                        <MenuItem Header="Copy all details" Command="{Binding CopyAllCommand}" />
+                        <Separator />
+                        <MenuItem Header="Add to rack" Click="OnAddToRack" />
+                      </ContextMenu>
+                      </Grid.ContextMenu>
+                      <TextBlock Text="{Binding Switch}" TextTrimming="CharacterEllipsis" FontSize="12.5" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Port}" Foreground="{DynamicResource ChartBlue}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding Socket}" Foreground="{DynamicResource Accent}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="3" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="4" Text="{Binding Ip}" Classes="mono small" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="5" Text="{Binding Mac}" Classes="mono small muted" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="6" TextTrimming="CharacterEllipsis" FontSize="12" VerticalAlignment="Center"><Run Text="{Binding Vendor}" /><Run Text="  " /><Run Text="{Binding Type}" Foreground="{DynamicResource Muted}" /></TextBlock>
+                      <TextBlock Grid.Column="7" Text="{Binding Vlan}" Classes="muted" VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </TabItem>
+          <TabItem Header="Socket map" FontSize="14">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0,0,0,6">
+                <Button Classes="link" Content="Refresh" Command="{Binding RefreshSocketsCommand}" FontSize="12" />
+                <Button Classes="link" Content="Open CSV" Command="{Binding OpenCsvCommand}" FontSize="12" />
+              </StackPanel>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="140,*,130,90,70,70,130" Margin="8,0,8,4">
+                <TextBlock Text="TIME" Classes="label" />
+                <TextBlock Grid.Column="1" Text="SOCKET" Classes="label" />
+                <TextBlock Grid.Column="2" Text="SWITCH" Classes="label" />
+                <TextBlock Grid.Column="3" Text="PORT" Classes="label" />
+                <TextBlock Grid.Column="4" Text="VLAN" Classes="label" />
+                <TextBlock Grid.Column="5" Text="VOICE" Classes="label" />
+                <TextBlock Grid.Column="6" Text="OUR IP" Classes="label" />
+              </Grid>
+              <ListBox x:Name="SocketList" Classes="plain" ItemsSource="{Binding Sockets}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="m:SocketRow">
+                    <Grid ColumnDefinitions="140,*,130,90,70,70,130">
+                      <TextBlock Text="{Binding Time}" Classes="muted small" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" Text="{Binding Switch}" TextTrimming="CharacterEllipsis" FontSize="12.5" />
+                      <TextBlock Grid.Column="3" Text="{Binding PortShort}" Foreground="{DynamicResource ChartBlue}" />
+                      <TextBlock Grid.Column="4" Text="{Binding Vlan}" />
+                      <TextBlock Grid.Column="5" Text="{Binding Voice}" Classes="muted" />
+                      <TextBlock Grid.Column="6" Text="{Binding OurIp}" Classes="mono small" VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </TabItem>
+        </TabControl>
+      </c:TilePanel>
+      </Grid>
+    </Grid>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

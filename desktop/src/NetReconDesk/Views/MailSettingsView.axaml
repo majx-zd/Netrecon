@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             xmlns:local="using:NetReconDesk.Views"
+             x:Class="NetReconDesk.Views.MailSettingsView"
+             x:DataType="vm:MailSettingsViewModel">
+  <c:TilePanel x:Name="SetMail" Title="Email reports (SMTP)" Icon="{StaticResource IconMail}">
+    <StackPanel Spacing="10">
+      <TextBlock Classes="muted small" TextWrapping="Wrap"
+                 Text="Scheduled scans send their reports through this mail server. Gmail and other providers with two-step sign-in need an app password here, not the normal one. Microsoft 365 mailboxes stop accepting password logins from the end of January 2027, so use another server for those." />
+      <Grid ColumnDefinitions="*,10,120">
+        <StackPanel>
+          <TextBlock Text="MAIL SERVER" Classes="label" />
+          <TextBox Text="{Binding Host}" Watermark="smtp.example.com" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="PORT" Classes="label" />
+          <NumericUpDown Value="{Binding Port}" Minimum="1" Maximum="65535" FormatString="0" ShowButtonSpinner="False" />
+        </StackPanel>
+      </Grid>
+      <StackPanel>
+        <TextBlock Text="ENCRYPTION" Classes="label" />
+        <ComboBox ItemsSource="{Binding Securities}" SelectedItem="{Binding Security}" HorizontalAlignment="Stretch" />
+      </StackPanel>
+      <Grid ColumnDefinitions="*,10,*">
+        <StackPanel>
+          <TextBlock Text="USER NAME" Classes="label" />
+          <TextBox Text="{Binding User}" Watermark="empty = no login" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="PASSWORD" Classes="label" />
+          <TextBox Text="{Binding Password}" PasswordChar="•" Watermark="{Binding PasswordHint}" />
+        </StackPanel>
+      </Grid>
+      <TextBlock IsVisible="{Binding Unencrypted}" Foreground="{DynamicResource SevMedium}" TextWrapping="Wrap" FontSize="12.5"
+                 Text="Without encryption anyone on the way can read the password and the reports. Use this only for a mail server on your own network." />
+      <StackPanel>
+        <TextBlock Text="SENT FROM" Classes="label" />
+        <TextBox Text="{Binding From}" Watermark="netrecon@example.com" />
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Text="DEFAULT RECIPIENTS" Classes="label" />
+        <TextBox Text="{Binding To}" Watermark="Separate several with a comma. A schedule can have its own." />
+      </StackPanel>
+      <CheckBox IsChecked="{Binding AcceptSelfSigned}" Content="Accept a self-signed certificate (own mail server)" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="accent" Content="Save" Command="{Binding SaveCommand}" IsEnabled="{Binding !Busy}" />
+        <Button Classes="ghost" Content="Save and send test email" Command="{Binding TestCommand}" IsEnabled="{Binding !Busy}" />
+      </StackPanel>
+      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <Ellipse Width="9" Height="9" Margin="0,4,8,0" VerticalAlignment="Top" Fill="{Binding Ok, Converter={x:Static local:Conv.BoolToOkBrush}}" />
+        <SelectableTextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" FontSize="12.5" />
+      </Grid>
+    </StackPanel>
+  </c:TilePanel>
+</UserControl>

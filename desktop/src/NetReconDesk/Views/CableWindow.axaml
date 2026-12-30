@@ -1,0 +1,17 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NetReconDesk.ViewModels"
+        xmlns:v="using:NetReconDesk.Views"
+        x:Class="NetReconDesk.Views.CableWindow"
+        x:DataType="vm:RackViewModel"
+        Title="Cable details" Icon="/Assets/netrecon.ico"
+        Width="760" Height="310" MinWidth="420" MinHeight="280" WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="16,12">
+    <v:SiteSwitcher ClosesWindow="True" DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="0,0,0,10" />
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="10" Margin="0,10,0,0">
+      <Button Classes="ghost" Content="Cable schedule…" Click="OnSchedule" Padding="10,3" FontSize="12" />
+      <TextBlock Classes="muted small" VerticalAlignment="Center" Text="Changes apply at once." />
+    </StackPanel>
+    <ScrollViewer><v:CableEditor /></ScrollViewer>
+  </DockPanel>
+</Window>

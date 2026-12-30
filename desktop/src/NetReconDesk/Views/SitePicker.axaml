@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="NetReconDesk.Views.SitePicker">
+  <Grid ColumnDefinitions="*,4,Auto">
+    <ComboBox x:Name="Box" HorizontalAlignment="Stretch" MinWidth="140" PlaceholderText="Pick a site…"
+              ToolTip.Tip="The site you are scanning. Its scans, devices, rack and logins are kept apart from the other sites. Picking another site switches every page to it." />
+    <Button x:Name="AddButton" Grid.Column="2" Classes="ghost" Content="+" Padding="10,4" VerticalAlignment="Stretch" ToolTip.Tip="Add a new site">
+      <Button.Flyout>
+        <Flyout Placement="BottomEdgeAlignedLeft">
+          <StackPanel Spacing="8" Width="240">
+            <TextBlock Text="New site" FontWeight="SemiBold" />
+            <TextBox x:Name="NewName" Watermark="Customer or site name" />
+            <Button Classes="accent" Content="Add and switch to it" HorizontalAlignment="Right" Padding="10,4" Click="OnAdd" />
+          </StackPanel>
+        </Flyout>
+      </Button.Flyout>
+    </Button>
+  </Grid>
+</UserControl>

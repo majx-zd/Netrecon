@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetRecon Rack</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#0f1419;--panel:#171d24;--panel2:#1e252e;--line:#2a333e;--txt:#d8dee6;--mut:#8b97a5;--acc:#4fa3ff;--ok:#5fd38d;--warn:#ffb347;--bad:#ff5d5d;--y:#ffd23f}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header b{font-size:16px}.sp{flex:1}.muted{color:var(--mut)}.badge{padding:2px 8px;border-radius:10px;font-size:11px;background:var(--panel2);border:1px solid var(--line)}
+.badge.ok{color:var(--ok)}.badge.no{color:var(--warn)}
+input,select{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:5px 7px;border-radius:5px;font:inherit}
+button{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:5px;padding:5px 10px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--acc)}button.primary{background:#1f4f86;border-color:#2d6cb5;font-weight:600}button.big{font-size:15px;padding:9px 16px}
+button:disabled{opacity:.5;cursor:default}button.danger{color:var(--bad)}
+main{flex:1;display:flex;min-height:0}
+#racks{flex:1;overflow:auto;padding:16px;display:flex;gap:24px;align-items:flex-start}
+aside{width:390px;border-left:1px solid var(--line);overflow:auto;padding:12px 14px;background:#121820}
+aside section{margin-bottom:18px}aside h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.rack{background:#0b0f13;border:2px solid #39434f;border-radius:6px;padding:8px 8px 10px;flex:0 0 auto}
+.rtitle{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-weight:600}
+.rbody{position:relative;width:820px;background:repeating-linear-gradient(#10151b 0 43px,#1a2129 43px 44px);border-left:22px solid #222a33;border-right:22px solid #222a33}
+.ru{position:absolute;left:-22px;width:22px;height:44px;font-size:9px;color:#5d6a78;text-align:center;line-height:44px}
+.dev{position:absolute;left:4px;right:4px;border-radius:4px;border:1px solid #3a4552;background:linear-gradient(#2a323c,#20272f);display:flex;overflow:hidden;box-shadow:0 1px 3px #0008}
+.dev.k-switch{background:linear-gradient(#24303d,#1b242e)}.dev.k-router,.dev.k-firewall{background:linear-gradient(#3a2d24,#2b221c)}
+.dev.k-patch{background:linear-gradient(#262626,#1c1c1c);border-color:#444}.dev.k-server,.dev.k-nas{background:linear-gradient(#2b2f38,#22252c)}
+.dev.k-ups{background:linear-gradient(#2b2b2b,#202020)}.dev.glow{box-shadow:0 0 0 2px var(--y),0 0 18px #ffd23f66}
+.dhead{width:170px;flex:0 0 170px;padding:4px 8px;border-right:1px solid #ffffff12;cursor:grab;overflow:hidden;white-space:nowrap}
+.dhead .n{font-weight:600;font-size:12px;overflow:hidden;text-overflow:ellipsis}.dhead .s{font-size:10px;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
+.dhead .gear{float:right;opacity:.6;cursor:pointer;padding:0 2px}.dhead .gear:hover{opacity:1}
+.dbody{flex:1;display:flex;align-items:center;gap:10px;padding:0 8px;overflow:hidden}
+.pgrid{display:grid;grid-auto-flow:column;gap:3px}
+.port{width:19px;height:16px;border-radius:2px;background:#0c1116;border:1px solid #3d4855;font-size:8.5px;line-height:14px;text-align:center;color:#8b97a5;cursor:pointer;position:relative;user-select:none}
+.port.sfp{width:22px;background:#151b22;border-color:#556}
+.port:hover{border-color:var(--acc);color:#fff}.port.mapped{background:#173a2a;border-color:#2f7a52;color:#bfe9cf}
+.port.fdb::after{content:"";position:absolute;right:1px;top:1px;width:4px;height:4px;border-radius:50%;background:var(--ok)}
+.port.linked{outline:2px solid var(--acc)}.port.sel{outline:2px solid #fff}
+.port.blink{animation:pb .55s steps(1) infinite;z-index:2}
+@keyframes pb{0%{background:#ffd23f;color:#000;box-shadow:0 0 12px #ffd23f;border-color:#fff}50%{background:#0c1116;color:#8b97a5;box-shadow:none}}
+.leds{display:flex;gap:6px}.led{width:7px;height:7px;border-radius:50%;background:#3fbf6f;box-shadow:0 0 5px #3fbf6f}.led.a{background:#4fa3ff;box-shadow:0 0 5px #4fa3ff}
+.dinfo{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drop{outline:2px dashed var(--acc)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:10px 12px;margin:8px 0}
+.card .big{font-size:16px;font-weight:650}.card .port-name{color:var(--y);font-size:18px;font-weight:700}
+.kv{display:grid;grid-template-columns:90px 1fr;gap:2px 8px;font-size:12px}.kv div:nth-child(odd){color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:4px 5px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:600}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--panel2)}
+.row{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}.row label{color:var(--mut);font-size:12px}
+.status{font-size:12px;margin-top:6px}.status.err{color:var(--bad)}.status.ok{color:var(--ok)}
+.spin{display:inline-block;width:11px;height:11px;border:2px solid var(--acc);border-right-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-1px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50}
+#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:16px 18px;min-width:380px;max-width:560px;max-height:85vh;overflow:auto}
+#modal h4{margin:0 0 10px;font-size:15px}.fgrid{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;align-items:center}
+details summary{cursor:pointer;color:var(--acc);margin:4px 0}
+.hint{font-size:11px;color:var(--mut);margin-top:4px}
+</style>
+</head>
+<body>
+<header>
+  <b>NetRecon Rack</b>
+  <label class="muted">Site</label><input id="site" size="16"><button id="bLoad">Load</button>
+  <span id="saved" class="muted"></span>
+  <span class="sp"></span>
+  <span id="caps"></span>
+  <button id="bQuit" title="stop netrecon.exe">Quit</button>
+</header>
+<main>
+  <div id="racks"></div>
+  <aside>
+    <section>
+      <h3>Identify this socket</h3>
+      <div class="row"><button id="bIdent" class="primary big">⚡ Identify socket</button>
+        <label>max</label><input id="listen" value="60" size="3"><label>s</label></div>
+      <div class="hint">Plug the laptop cable into the wall socket / patch port, press Identify. The switch port blinks in the rack.</div>
+      <div id="istatus" class="status"></div>
+      <div id="iresult"></div>
+    </section>
+    <section id="blinkSec">
+      <h3>Blink the real port LED</h3>
+      <div id="btarget" class="muted">Identify a socket or click a port first.</div>
+      <div class="row"><button id="bAct" title="no login needed, works on any switch">✦ Activity pattern</button>
+        <input id="bsecs" value="20" size="3"><label>s</label>
+        <button id="bFlap" title="laptop NIC off/on, needs Administrator">⏻ Link flap ×3</button></div>
+      <div class="hint">Activity pattern: your port's LED flickers 3×, pause, repeat (frames to the laptop's own MAC, nothing is flooded). Link flap: the port LED goes dark 3× (laptop offline ~20 s).</div>
+      <details id="mtBox"><summary>MikroTik: blink exact port via RouterOS API</summary>
+        <div class="fgrid" style="margin-top:6px">
+          <label>Router IP</label><input id="mtHost" placeholder="mgmt IP">
+          <label>Interface</label><input id="mtIf" placeholder="ether7">
+          <label>User</label><input id="mtUser" value="admin">
+          <label>Password</label><input id="mtPass" type="password" autocomplete="off">
+          <label>API port</label><input id="mtPort" value="8728">
+        </div>
+        <div class="row"><button id="bMt">◉ Blink via API</button></div>
+        <div class="hint">Uses <code>/interface ethernet blink</code>. Needs the API service: <code>/ip service enable api</code>. Password stays in this page only.</div>
+      </details>
+      <div id="bstatus" class="status"></div>
+    </section>
+    <section>
+      <h3>Socket map</h3>
+      <div id="smap"></div>
+      <div class="row"><button id="bCsv">Export CSV</button></div>
+    </section>
+    <section>
+      <h3>Rack contents</h3>
+      <div class="row"><select id="addSel" style="max-width:250px"></select><button id="bAdd">Add</button></div>
+      <div class="row"><button id="bPP24">+ Patch panel 24</button><button id="bPP48">+ Patch panel 48</button><button id="bDev">+ Device</button><button id="bRack">+ Rack</button></div>
+      <div class="row"><button id="bAuto">Auto-fill from scan</button><label class="muted" style="cursor:pointer">or load <input type="file" id="fScan" accept=".json" style="width:150px"></label></div>
+      <div id="files" class="hint"></div>
+    </section>
+  </aside>
+</main>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<script>
+const TOKEN = '__TOKEN__';
+const LIVE = location.protocol.startsWith('http') && !TOKEN.startsWith('__');
+let SITE = '__SITE__'; if (SITE.startsWith('__')) SITE = 'site';
+const UH = 44;
+let S = null, SCAN = null, CAPS = {}, LAST = null, SEL = null;
+let BLINK = new Set();
+const $ = q => document.querySelector(q);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const short = s => String(s || '').split('.')[0];
+
+// ------------------------------------------------------------------ API
+function api(path, form) {
+  const u = path + (path.includes('?') ? '&' : '?') + 't=' + TOKEN;
+  const opt = form === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams(form)};
+  return fetch(u, opt).then(r => r.json()).catch(e => ({ok: false, error: String(e)}));
+}
+let saveT = null;
+function save() {
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    S.site = SITE; S.saved = new Date().toISOString();
+    if (!LIVE) { try { localStorage.setItem('nr_rack_' + SITE, JSON.stringify(S)); } catch (e) {} $('#saved').textContent = 'saved in browser'; return; }
+    const r = await fetch('/api/rack?t=' + TOKEN + '&site=' + encodeURIComponent(SITE), {method: 'POST', body: JSON.stringify(S)}).then(r => r.json()).catch(() => ({ok: false}));
+    $('#saved').textContent = r.ok ? 'saved ' + new Date().toLocaleTimeString() : 'SAVE FAILED';
+  }, 350);
+}
+
+// ------------------------------------------------------------------ models / ports
+const MODELS = [
+  [/RB3011/i,10,1,'mikrotik',1],[/RB4011/i,10,1,'mikrotik',1,'sfp-sfpplus'],[/RB2011/i,10,1,'mikrotik',1],[/RB5009/i,8,1,'mikrotik',1,'sfp-sfpplus'],
+  [/CCR2004-16G/i,16,2,'mikrotik',2,'sfp-sfpplus'],[/CCR2004-1G-12S/i,1,12,'mikrotik',1,'sfp-sfpplus'],[/CCR2116|CCR2216/i,16,4,'mikrotik',2,'sfp-sfpplus'],
+  [/CCR1009/i,8,1,'mikrotik',1],[/CCR1036/i,12,4,'mikrotik',2],[/CRS326-24G/i,24,2,'mikrotik',2,'sfp-sfpplus'],[/CRS328-24P/i,24,4,'mikrotik',2],
+  [/CRS354-48/i,48,6,'mikrotik',2,'sfp-sfpplus'],[/CRS312/i,12,0,'mikrotik',2],[/CRS310/i,8,2,'mikrotik',1,'sfp-sfpplus'],[/CRS305/i,1,4,'mikrotik',1,'sfp-sfpplus'],
+  [/CRS309/i,1,8,'mikrotik',1,'sfp-sfpplus'],[/CRS317/i,1,16,'mikrotik',2,'sfp-sfpplus'],[/CRS326-24S/i,0,24,'mikrotik',2,'sfp-sfpplus'],[/CSS326|CSS610/i,24,2,'mikrotik',2],
+  [/hEX S|RB760iGS/i,5,1,'mikrotik',1],[/hEX|RB750/i,5,0,'mikrotik',1],[/L009/i,8,1,'mikrotik',1],
+  [/C9[23]00L?-48|WS-C2960[XS+]*-48|WS-C3[68]50-48|C1000-48|CBS[23]50-48|SG[35]50X?-(48|52)/i,48,4,'cisco',2],
+  [/C9[23]00L?-24|WS-C2960[XS+]*-24|WS-C3[68]50-24|C1000-24|CBS[23]50-24|SG[35]50X?-(24|28)/i,24,4,'cisco',2],
+  [/WS-C2960.*-8|C1000-8|CBS[23]50-8/i,8,2,'cisco',1],
+  [/USW-(Pro-|Enterprise-)?48|US-48/i,48,4,'ubiquiti',2],[/USW-(Pro-|Enterprise-)?24|US-24/i,24,2,'ubiquiti',2],[/USW-16|US-16/i,16,2,'ubiquiti',2],[/USW-Lite-8|US-8|USW-Ultra/i,8,0,'ubiquiti',1],
+  [/2930F-48|2530-48|1930-48|6100-48|1960-48/i,48,4,'hp',2],[/2930F-24|2530-24|1930-24|6100-24|1960-24/i,24,4,'hp',2],
+  [/GES-2128|GS1900-24|GS1920-24|T2600G-28|SG3428|SG2428/i,24,4,'other',2],[/GES-2152|GS1900-48|GS1920-48|T2600G-52|SG3452/i,48,4,'other',2],
+];
+const PREFIX = {mikrotik: ['ether', 'sfp'], cisco: ['Gi1/0/', 'Te1/1/'], ubiquiti: ['', 'SFP'], hp: ['', 'SFP'], other: ['', 'SFP']};
+function vendorOf(t) {
+  t = String(t || '');
+  if (/mikrotik|routeros|routerboard|\b(rb\d|crs\d|ccr\d|css\d|hex)\b/i.test(t)) return 'mikrotik';
+  if (/cisco|catalyst|\bios\b|nx-os/i.test(t)) return 'cisco';
+  if (/ubiquiti|unifi|\busw-|edgeswitch/i.test(t)) return 'ubiquiti';
+  if (/hpe|aruba|procurve|hewlett/i.test(t)) return 'hp';
+  return 'other';
+}
+function guessPorts(model, kind, vendorText) {
+  const t = String(model || '') + ' ' + String(vendorText || '');
+  for (const m of MODELS) if (m[0].test(t)) {
+    const v = m[3], p = PREFIX[v] || PREFIX.other;
+    return {ports: m[1], sfp: m[2], vendor: v, rows: m[4], prefix: p[0], sfpPrefix: m[5] || p[1]};
+  }
+  const v = vendorOf(t), p = PREFIX[v] || PREFIX.other;
+  let n = null;
+  const mm = String(model || '').match(/(?:^|\D)(52|48|28|26|24|16|10|8)(?:\D|$)/);
+  if (mm) n = +mm[1];
+  let ports = n >= 48 ? 48 : n >= 24 ? 24 : n || (kind === 'router' ? 5 : kind === 'firewall' ? 8 : 24);
+  return {ports, sfp: ports >= 24 ? 4 : ports >= 8 && kind === 'switch' ? 2 : 0, vendor: v, rows: ports > 12 ? 2 : 1, prefix: p[0], sfpPrefix: p[1]};
+}
+function parsePortKey(port, desc) {
+  let s = String(port || '').trim();
+  if ((/^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(s) || !/\d/.test(s)) && desc) s = String(desc);
+  s = s.toLowerCase();
+  if (s.startsWith('bridge') && s.includes('/')) s = s.split('/').pop();
+  const m = s.match(/(\d+)(?!.*\d)/);
+  if (!m) return null;
+  const sfp = /sfp|qsfp|^te|tengig|^tw|twenty|^xe|xg|^fo|forty|^hu|hundred/.test(s);
+  return (sfp ? 's' : 'p') + (+m[1]);
+}
+const portName = (d, key) => key[0] === 's' ? (d.sfpPrefix ?? 'sfp') + key.slice(1) : (d.prefix ?? '') + key.slice(1);
+function ensurePort(d, key) {
+  const n = +key.slice(1);
+  if (key[0] === 'p' && n > (d.ports || 0)) d.ports = n;
+  if (key[0] === 's' && n > (d.sfp || 0)) d.sfp = n;
+}
+const isNet = d => ['switch', 'router', 'firewall'].includes(d.kind);
+
+// ------------------------------------------------------------------ state
+function newState() { return {version: 1, site: SITE, racks: [{id: 'r1', name: 'Rack 1', units: 24}], devices: [], map: {}}; }
+function freeU(rack, h, ignore) {
+  for (let u = 1; u + h - 1 <= rack.units; u++) if (fits(rack, u, h, ignore)) return u;
+  return null;
+}
+function fits(rack, u, h, ignore) {
+  if (u < 1 || u + h - 1 > rack.units) return false;
+  return !S.devices.some(d => d !== ignore && d.rack === rack.id && u <= d.u + d.h - 1 && d.u <= u + h - 1);
+}
+function place(d, prefer) {
+  for (const r of S.racks.slice().sort((a, b) => (a.id === prefer ? -1 : b.id === prefer ? 1 : 0))) {
+    const u = freeU(r, d.h, d);
+    if (u) { d.rack = r.id; d.u = u; return true; }
+  }
+  const r = {id: 'r' + (S.racks.length + 1) + Math.random().toString(36).slice(2, 4), name: 'Rack ' + (S.racks.length + 1), units: Math.max(12, d.h + 4)};
+  S.racks.push(r); d.rack = r.id; d.u = 1; return true;
+}
+function addDevice(o) {
+  const g = o.kind === 'patch' ? {ports: o.ports || 24, sfp: 0, vendor: 'other', rows: (o.ports || 24) > 24 ? 2 : 1, prefix: '', sfpPrefix: ''} :
+           ['switch', 'router', 'firewall'].includes(o.kind) ? guessPorts(o.model, o.kind, (o.vendor || '') + ' ' + (o.name || '')) :
+           {ports: 0, sfp: 0, vendor: vendorOf(o.model + ' ' + o.vendor), rows: 1, prefix: '', sfpPrefix: ''};
+  const d = Object.assign({id: uid(), name: 'device', kind: 'other', h: 1, ip: '', mac: '', model: '', aliases: []}, g, o);
+  if (o.ports != null) d.ports = o.ports;
+  d.vendor = ['mikrotik', 'cisco', 'ubiquiti', 'hp', 'other'].includes(o.vendor) ? o.vendor
+           : g.vendor !== 'other' ? g.vendor : vendorOf([o.vendor, o.model, o.name].join(' '));
+  if (d.vendor === 'mikrotik' && !d.prefix && d.kind !== 'patch') { d.prefix = 'ether'; d.sfpPrefix = d.sfpPrefix || 'sfp'; }
+  place(d, o.rack);
+  S.devices.push(d);
+  return d;
+}
+
+// ------------------------------------------------------------------ scan -> candidates
+const KIND = {router: ['router', 1], firewall: ['firewall', 1], switch: ['switch', 1], nas: ['nas', 2], hypervisor: ['server', 2],
+              'windows-server': ['server', 2], 'domain-controller': ['server', 2], 'ups/pdu': ['ups', 2]};
+function scanCandidates() {
+  if (!SCAN) return [];
+  const out = [], seen = new Set();
+  const hosts = SCAN.hosts || [];
+  const byIp = Object.fromEntries(hosts.map(h => [h.ip, h]));
+  const l2 = [...((SCAN.l2 || {}).lldp || []).map(d => ({name: d.sys_name || d.chassis_id, ip: (d.mgmt_ip || [])[0] || '', mac: d.chassis_id && d.chassis_id.includes(':') ? d.chassis_id : '',
+                 model: (d.med && d.med.model) || d.sys_desc || '', caps: d.caps || []})),
+              ...((SCAN.l2 || {}).cdp || []).map(d => ({name: d.device_id, ip: (d.mgmt_ip || [])[0] || '', mac: '', model: d.platform || '', caps: d.caps || []}))];
+  for (const n of l2) {
+    if (!n.name || seen.has(n.ip || n.name)) continue;
+    seen.add(n.ip || n.name);
+    const h = byIp[n.ip];
+    const kind = (n.caps.includes('bridge') || n.caps.includes('switch')) ? 'switch' : n.caps.includes('router') ? 'router' : (h && KIND[h.type] ? KIND[h.type][0] : 'switch');
+    out.push({name: short(n.name), ip: n.ip, mac: n.mac || (h && h.mac) || '', model: n.model, vendor: (h && h.vendor) || '', kind, h: 1, aliases: [n.name]});
+  }
+  for (const h of hosts) {
+    const k = KIND[h.type];
+    if (!k || seen.has(h.ip)) continue;
+    seen.add(h.ip);
+    const nm = (h.hostnames || []).slice().sort((a, b) => a.length - b.length)[0];
+    out.push({name: short(nm) || h.ip, ip: h.ip, mac: h.mac || '', model: h.model || (h.snmp && h.snmp.sysDescr) || '', vendor: h.vendor || '', kind: k[0], h: k[1], aliases: nm ? [nm] : []});
+  }
+  return out;
+}
+function inRack(c) { return S.devices.some(d => (c.ip && d.ip === c.ip) || (c.mac && d.mac && d.mac.toLowerCase() === c.mac.toLowerCase()) || d.name.toLowerCase() === String(c.name).toLowerCase()); }
+function autofill() {
+  const c = scanCandidates().filter(x => !inRack(x));
+  const order = {router: 0, firewall: 0, switch: 1, server: 3, nas: 4, ups: 5};
+  c.sort((a, b) => (order[a.kind] ?? 9) - (order[b.kind] ?? 9));
+  for (const x of c) {
+    const d = addDevice(x);
+    if (d.kind === 'switch' && d.ports >= 8) addDevice({name: 'Patch ' + d.name, kind: 'patch', ports: d.ports > 24 ? 48 : 24, rack: d.rack});
+  }
+  save(); render();
+}
+let FDB = {};   // devId -> key -> [host labels]
+function buildFdb() {
+  FDB = {};
+  if (!SCAN || !SCAN.switches) return;
+  const byMac = {};
+  for (const h of SCAN.hosts || []) if (h.mac) byMac[h.mac.toLowerCase()] = short((h.hostnames || [])[0]) || h.ip;
+  for (const [ip, sw] of Object.entries(SCAN.switches)) {
+    const d = S.devices.find(x => x.ip === ip);
+    if (!d) continue;
+    FDB[d.id] = {};
+    for (const [pn, macs] of Object.entries(sw.ports || {})) {
+      const k = parsePortKey(pn);
+      if (!k) continue;
+      FDB[d.id][k] = macs.map(m => byMac[String(m.mac).toLowerCase()] || m.mac);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ render
+function render() {
+  buildFdb();
+  const R = $('#racks');
+  R.innerHTML = '';
+  for (const r of S.racks) {
+    const rk = document.createElement('div');
+    rk.className = 'rack';
+    rk.innerHTML = `<div class="rtitle">${esc(r.name)} <span class="muted">${r.units}U</span><span class="sp"></span><button data-act="redit">edit</button></div>`;
+    rk.querySelector('[data-act=redit]').onclick = () => rackDialog(r);
+    const body = document.createElement('div');
+    body.className = 'rbody';
+    body.dataset.rack = r.id;
+    body.style.height = r.units * UH + 'px';
+    for (let u = 1; u <= r.units; u++) {
+      const ru = document.createElement('div');
+      ru.className = 'ru'; ru.style.top = (u - 1) * UH + 'px'; ru.textContent = r.units - u + 1;
+      body.appendChild(ru);
+    }
+    for (const d of S.devices.filter(d => d.rack === r.id)) body.appendChild(devEl(d));
+    rk.appendChild(body);
+    R.appendChild(rk);
+  }
+  renderMap();
+  renderAdd();
+  renderTarget();
+}
+function devEl(d) {
+  const el = document.createElement('div');
+  const blinking = [...BLINK].some(k => k.startsWith(d.id + ':'));
+  el.className = 'dev k-' + d.kind + (blinking ? ' glow' : '');
+  el.style.top = (d.u - 1) * UH + 2 + 'px';
+  el.style.height = d.h * UH - 4 + 'px';
+  el.dataset.id = d.id;
+  const sub = [d.ip, d.model].filter(Boolean).join(' · ');
+  el.innerHTML = `<div class="dhead"><span class="gear" title="edit">⚙</span><div class="n">${esc(d.name)}</div><div class="s">${esc(sub || d.kind)}</div></div><div class="dbody"></div>`;
+  el.querySelector('.gear').onclick = e => { e.stopPropagation(); devDialog(d); };
+  el.querySelector('.dhead').onmousedown = e => startDrag(e, d, el);
+  const b = el.querySelector('.dbody');
+  if (d.ports || d.sfp) {
+    b.appendChild(grid(d, 'p', d.ports || 0, d.rows || ((d.ports || 0) > 12 ? 2 : 1)));
+    if (d.sfp) b.appendChild(grid(d, 's', d.sfp, d.sfp > 2 && (d.rows || 1) > 1 ? 2 : 1));
+  } else {
+    b.innerHTML = `<div class="leds"><i class="led"></i><i class="led a"></i></div><div class="dinfo">${esc([d.kind, d.vendor !== 'other' ? d.vendor : '', d.mac].filter(Boolean).join(' · '))}</div>`;
+  }
+  return el;
+}
+function grid(d, t, n, rows) {
+  const g = document.createElement('div');
+  g.className = 'pgrid';
+  g.style.gridTemplateRows = `repeat(${rows},16px)`;
+  const cols = Math.ceil(n / rows);
+  for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+    const idx = rows === 2 ? c * 2 + r + 1 : c + 1;
+    const p = document.createElement('div');
+    if (idx > n) { p.style.visibility = 'hidden'; p.className = 'port'; g.appendChild(p); continue; }
+    const key = t + idx, k = d.id + ':' + key, m = S.map[k];
+    const f = (FDB[d.id] || {})[key];
+    p.className = 'port' + (t === 's' ? ' sfp' : '') + (m && m.socket ? ' mapped' : '') + (f && f.length ? ' fdb' : '') + (BLINK.has(k) ? ' blink' : '') + (SEL === k ? ' sel' : '');
+    p.textContent = t === 's' ? 'S' + idx : idx;
+    p.dataset.k = k;
+    p.title = [portName(d, key), m && m.socket ? 'socket: ' + m.socket : '', m && m.vlan ? 'VLAN ' + m.vlan : '', m && m.patch ? 'patch: ' + linkLabel(m.patch) : '',
+               m && m.sw ? '→ ' + linkLabel(m.sw) : '', f && f.length ? 'devices: ' + f.slice(0, 8).join(', ') + (f.length > 8 ? ` +${f.length - 8}` : '') : ''].filter(Boolean).join('\n');
+    p.onclick = e => { e.stopPropagation(); portDialog(d, key); };
+    p.onmouseenter = () => hiLink(k, true);
+    p.onmouseleave = () => hiLink(k, false);
+    g.appendChild(p);
+  }
+  return g;
+}
+function linkLabel(k) {
+  const [id, key] = String(k).split(':');
+  const d = S.devices.find(x => x.id === id);
+  return d ? d.name + ' ' + portName(d, key) : k;
+}
+function hiLink(k, on) {
+  const m = S.map[k];
+  const other = m && (m.patch || m.sw);
+  if (!other) return;
+  const el = document.querySelector(`.port[data-k="${CSS.escape(other)}"]`);
+  if (el) el.classList.toggle('linked', on);
+}
+
+// ------------------------------------------------------------------ drag & drop
+function startDrag(e, d, el) {
+  if (e.button !== 0 || e.target.classList.contains('gear')) return;
+  e.preventDefault();
+  const y0 = e.clientY, top0 = el.offsetTop;
+  el.style.zIndex = 10; el.style.opacity = .85; el.style.cursor = 'grabbing';
+  let target = null;
+  const mv = ev => {
+    el.style.top = top0 + ev.clientY - y0 + 'px';
+    document.querySelectorAll('.rbody').forEach(b => b.classList.remove('drop'));
+    target = [...document.querySelectorAll('.rbody')].find(b => { const r = b.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top - 20 && ev.clientY <= r.bottom + 20; });
+    if (target) target.classList.add('drop');
+    if (target && target.dataset.rack !== d.rack) el.style.opacity = .5;
+  };
+  const up = ev => {
+    window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up);
+    document.querySelectorAll('.rbody').forEach(b => b.classList.remove('drop'));
+    if (target) {
+      const rack = S.racks.find(r => r.id === target.dataset.rack);
+      const rect = target.getBoundingClientRect();
+      const grabOffset = y0 - (el.parentElement.getBoundingClientRect().top + top0);
+      const u = Math.round((ev.clientY - rect.top - grabOffset) / UH) + 1;
+      if (rack && fits(rack, u, d.h, d)) { d.rack = rack.id; d.u = u; save(); }
+    }
+    render();
+  };
+  window.addEventListener('mousemove', mv);
+  window.addEventListener('mouseup', up);
+}
+
+// ------------------------------------------------------------------ identify
+function matchDevice(n) {
+  const name = String(n.sw || '').toLowerCase(), sh = short(name);
+  const ips = String(n.mgmt || '').split(/[, ]+/).filter(Boolean);
+  const ch = String(n.chassis || '').toLowerCase();
+  return S.devices.find(d => d.kind !== 'patch' && ((ch && d.mac && d.mac.toLowerCase() === ch) || (d.ip && ips.includes(d.ip)) ||
+          d.name.toLowerCase() === name || short(d.name.toLowerCase()) === sh || (d.aliases || []).some(a => a.toLowerCase() === name)));
+}
+let identT = null;
+async function identify() {
+  if (!LIVE) return status('#istatus', 'Open the rack through netrecon.exe --ui to identify sockets.', 'err');
+  const btn = $('#bIdent');
+  btn.disabled = true;
+  const t0 = Date.now();
+  const tick = () => status('#istatus', `<span class="spin"></span>Listening for LLDP / CDP… ${Math.round((Date.now() - t0) / 1000)}s <span class="muted">(most switches answer in 1–30 s)</span>`);
+  tick(); identT = setInterval(tick, 500);
+  const r = await api('/api/identify', {listen: $('#listen').value || 60});
+  clearInterval(identT); btn.disabled = false;
+  if (!r.ok) return status('#istatus', esc(r.error || 'failed'), 'err');
+  LAST = r;
+  if (!r.neighbors || !r.neighbors.length) {
+    status('#istatus', `No LLDP/CDP received in ${Math.round(r.listened)}s — unmanaged switch or discovery disabled. Try the activity-pattern blink and look at the switch.`, 'err');
+    $('#iresult').innerHTML = '';
+    return;
+  }
+  BLINK = new Set();
+  const targets = [];
+  for (const n of r.neighbors) {
+    let d = matchDevice(n);
+    if (!d) {
+      const kind = /router/.test(n.caps) && !/bridge|switch/.test(n.caps) ? 'router' : 'switch';
+      d = addDevice({name: short(n.sw) || 'switch', kind, ip: String(n.mgmt || '').split(/[, ]+/)[0] || '', mac: n.chassis && n.chassis.includes(':') ? n.chassis : '', model: n.model, aliases: [n.sw]});
+    } else {
+      if (!d.ip && n.mgmt) d.ip = String(n.mgmt).split(/[, ]+/)[0];
+      if (!d.model && n.model) d.model = n.model;
+      if (n.sw && !(d.aliases || []).includes(n.sw)) (d.aliases = d.aliases || []).push(n.sw);
+    }
+    const key = parsePortKey(n.port, n.port_desc);
+    if (!key) continue;
+    ensurePort(d, key);
+    const k = d.id + ':' + key;
+    BLINK.add(k);
+    S.map[k] = Object.assign(S.map[k] || {}, {ifname: n.port, vlan: n.vlan, voice: n.voice, proto: n.proto, at: new Date().toISOString()});
+    targets.push({d, key, n});
+  }
+  SEL = targets.length ? targets[0].d.id + ':' + targets[0].key : null;
+  save(); render();
+  const el = document.querySelector('.port.blink');
+  if (el) el.scrollIntoView({behavior: 'smooth', block: 'center', inline: 'center'});
+  status('#istatus', `Answered after ${r.answered_after.toFixed(1)}s via ${r.neighbors.map(n => n.proto).join(' + ')}`, 'ok');
+  showResult(targets);
+}
+function showResult(targets) {
+  const pp = S.devices.filter(d => d.kind === 'patch');
+  const first = targets[0];
+  const cur = first ? S.map[first.d.id + ':' + first.key] || {} : {};
+  let opts = '<option value="">— none —</option>';
+  for (const p of pp) for (let i = 1; i <= p.ports; i++) {
+    const k = p.id + ':p' + i, used = S.map[k] && S.map[k].socket;
+    opts += `<option value="${k}" ${cur.patch === k ? 'selected' : ''}>${esc(p.name)} / ${i}${used ? ' (' + esc(S.map[k].socket) + ')' : ''}</option>`;
+  }
+  $('#iresult').innerHTML = targets.map(t => `<div class="card"><div class="muted">${esc(t.n.proto)}</div>
+    <div class="big">${esc(t.d.name)}</div><div class="port-name">${esc(t.n.port)}${t.n.port_desc && t.n.port_desc !== t.n.port ? ' <span class="muted" style="font-size:12px">(' + esc(t.n.port_desc) + ')</span>' : ''}</div>
+    <div class="kv">${t.n.vlan ? `<div>VLAN</div><div><b>${esc(t.n.vlan)}</b></div>` : ''}${t.n.voice ? `<div>Voice VLAN</div><div>${esc(t.n.voice)}</div>` : ''}
+    ${t.n.model ? `<div>Model</div><div>${esc(t.n.model)}</div>` : ''}${t.n.mgmt ? `<div>Mgmt IP</div><div>${esc(t.n.mgmt)}</div>` : ''}
+    ${(FDB[t.d.id] || {})[t.key] ? `<div>Also on port</div><div>${esc(FDB[t.d.id][t.key].slice(0, 6).join(', '))}</div>` : ''}</div></div>`).join('') +
+    (targets.length ? `<div class="card"><b>Which socket is this?</b>
+      <div class="row"><input id="lbl" placeholder="e.g. Ured 3 – A / 1.12" style="flex:1" value="${esc(cur.socket || '')}"></div>
+      <div class="row"><label>Patch panel port</label><select id="lpp">${opts}</select></div>
+      <div class="row"><button class="primary" id="bLbl">Save</button><button id="bNext">Save &amp; identify next ▶</button></div></div>` : '');
+  if (!targets.length) return;
+  const doSave = async () => {
+    const lbl = $('#lbl').value.trim(), pk = $('#lpp').value;
+    for (const t of targets) {
+      const k = t.d.id + ':' + t.key;
+      const old = S.map[k] && S.map[k].patch;
+      if (old && old !== pk && S.map[old]) delete S.map[old].sw;
+      S.map[k] = Object.assign(S.map[k] || {}, {socket: lbl, patch: pk || undefined});
+      if (pk) S.map[pk] = Object.assign(S.map[pk] || {}, {socket: lbl, sw: k});
+    }
+    save(); render();
+    if (LIVE) api('/api/label', {label: lbl});
+    status('#istatus', `Saved socket “${esc(lbl)}”.`, 'ok');
+  };
+  $('#bLbl').onclick = doSave;
+  $('#bNext').onclick = async () => { await doSave(); setTimeout(identify, 400); };
+  $('#lbl').onkeydown = e => { if (e.key === 'Enter') doSave(); };
+  $('#lbl').focus();
+}
+function status(sel, html, cls) { const el = $(sel); el.className = 'status ' + (cls || ''); el.innerHTML = html; }
+
+// ------------------------------------------------------------------ real LED blink
+function selTarget() {
+  if (!SEL) return null;
+  const [id, key] = SEL.split(':');
+  const d = S.devices.find(x => x.id === id);
+  return d ? {d, key, m: S.map[SEL] || {}} : null;
+}
+function renderTarget() {
+  const t = selTarget();
+  if (!t) { $('#btarget').innerHTML = 'Identify a socket or click a port first.'; return; }
+  $('#btarget').innerHTML = `Target: <b>${esc(t.d.name)}</b> port <b style="color:var(--y)">${esc(t.m.ifname || portName(t.d, t.key))}</b>`;
+  if (!$('#mtHost').matches(':focus')) $('#mtHost').value = t.d.ip || '';
+  if (!$('#mtIf').matches(':focus')) $('#mtIf').value = t.m.ifname || portName(t.d, t.key);
+  if (t.d.vendor === 'mikrotik') $('#mtBox').open = true;
+}
+async function blink(method) {
+  if (!LIVE) return status('#bstatus', 'needs netrecon.exe --ui', 'err');
+  const secs = +$('#bsecs').value || 20;
+  if (method === 'flap' && !confirm('Link flap: the laptop network goes down and up 3 times (~20 s). The switch port LED goes dark each time.\n\nOnly works for the socket this laptop is plugged into. Continue?')) return;
+  const f = {method, seconds: secs};
+  if (method === 'mikrotik') Object.assign(f, {host: $('#mtHost').value.trim(), iface: $('#mtIf').value.trim(), user: $('#mtUser').value, pass: $('#mtPass').value, apiport: $('#mtPort').value});
+  if (method === 'mikrotik' && (!f.host || !f.iface)) return status('#bstatus', 'router IP and interface needed', 'err');
+  status('#bstatus', `<span class="spin"></span>${method === 'activity' ? 'Blinking your port (look at the switch)…' : method === 'flap' ? 'Flapping link…' : 'Asking the router to blink ' + esc(f.iface) + '…'}`);
+  const t = selTarget();
+  if (t) { BLINK.add(SEL); render(); }
+  const r = await api('/api/blink', f);
+  status('#bstatus', esc(r.ok ? (r.message || 'done') : (r.error || 'failed')), r.ok ? 'ok' : 'err');
+}
+
+// ------------------------------------------------------------------ socket map
+function renderMap() {
+  const rows = [];
+  for (const [k, m] of Object.entries(S.map)) {
+    if (!m.socket) continue;
+    const [id, key] = k.split(':');
+    const d = S.devices.find(x => x.id === id);
+    if (!d || d.kind === 'patch') continue;
+    rows.push({k, socket: m.socket, dev: d.name, port: m.ifname || portName(d, key), vlan: m.vlan || '', patch: m.patch ? linkLabel(m.patch) : ''});
+  }
+  rows.sort((a, b) => a.socket.localeCompare(b.socket, undefined, {numeric: true}));
+  window._rows = rows;
+  $('#smap').innerHTML = rows.length ? `<table><tr><th>Socket</th><th>Switch</th><th>Port</th><th>VLAN</th><th>Patch</th></tr>${rows.map(r =>
+    `<tr class="click" data-k="${esc(r.k)}"><td><b>${esc(r.socket)}</b></td><td>${esc(r.dev)}</td><td>${esc(r.port)}</td><td>${esc(r.vlan)}</td><td class="muted">${esc(r.patch)}</td></tr>`).join('')}</table>`
+    : '<span class="muted">No sockets labelled yet.</span>';
+  document.querySelectorAll('#smap tr.click').forEach(tr => tr.onclick = () => {
+    SEL = tr.dataset.k; BLINK = new Set([SEL]); render();
+    const el = document.querySelector('.port.blink');
+    if (el) el.scrollIntoView({behavior: 'smooth', block: 'center'});
+  });
+}
+$('#bCsv').onclick = () => {
+  const r = [['Socket', 'Switch', 'Port', 'VLAN', 'Patch panel']].concat((window._rows || []).map(x => [x.socket, x.dev, x.port, x.vlan, x.patch]));
+  const csv = r.map(x => x.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], {type: 'text/csv'}));
+  a.download = `sockets_${SITE}.csv`; a.click();
+};
+
+// ------------------------------------------------------------------ dialogs
+function modal(html, onReady) {
+  $('#mbox').innerHTML = html;
+  $('#modal').style.display = 'flex';
+  if (onReady) onReady($('#mbox'));
+}
+function closeModal() { $('#modal').style.display = 'none'; }
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function devDialog(d) {
+  const kinds = ['switch', 'router', 'firewall', 'patch', 'server', 'nas', 'ups', 'other'];
+  modal(`<h4>${esc(d.name)}</h4><div class="fgrid">
+    <label>Name</label><input id="fN" value="${esc(d.name)}">
+    <label>Type</label><select id="fK">${kinds.map(k => `<option ${k === d.kind ? 'selected' : ''}>${k}</option>`).join('')}</select>
+    <label>Height (U)</label><input id="fH" type="number" min="1" max="12" value="${d.h}">
+    <label>Position (top U)</label><input id="fU" type="number" min="1" value="${d.u}">
+    <label>Ports / SFP</label><div><input id="fP" type="number" min="0" max="96" value="${d.ports || 0}" style="width:70px"> <input id="fS" type="number" min="0" max="32" value="${d.sfp || 0}" style="width:60px"></div>
+    <label>Port rows</label><select id="fR"><option value="1" ${d.rows == 1 ? 'selected' : ''}>1</option><option value="2" ${d.rows == 2 ? 'selected' : ''}>2 (odd top / even bottom)</option></select>
+    <label>Port name prefix</label><div><input id="fPP" value="${esc(d.prefix || '')}" style="width:90px" placeholder="ether"> <input id="fSP" value="${esc(d.sfpPrefix || '')}" style="width:110px" placeholder="sfp"></div>
+    <label>Vendor</label><select id="fV">${['mikrotik', 'cisco', 'ubiquiti', 'hp', 'other'].map(v => `<option ${v === d.vendor ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <label>IP</label><input id="fI" value="${esc(d.ip || '')}">
+    <label>MAC / chassis</label><input id="fM" value="${esc(d.mac || '')}">
+    <label>Model</label><input id="fMo" value="${esc(d.model || '')}">
+  </div><div class="row" style="margin-top:12px"><button class="primary" id="fOk">Save</button><button id="fCancel">Cancel</button><span class="sp"></span><button class="danger" id="fDel">Remove</button></div>`, b => {
+    b.querySelector('#fCancel').onclick = closeModal;
+    b.querySelector('#fDel').onclick = () => {
+      if (!confirm('Remove ' + d.name + ' from the rack? (socket labels on it are removed too)')) return;
+      S.devices = S.devices.filter(x => x !== d);
+      for (const k of Object.keys(S.map)) if (k.startsWith(d.id + ':')) delete S.map[k];
+      save(); closeModal(); render();
+    };
+    b.querySelector('#fOk').onclick = () => {
+      const h = Math.max(1, +b.querySelector('#fH').value || 1), u = Math.max(1, +b.querySelector('#fU').value || 1);
+      const rack = S.racks.find(r => r.id === d.rack);
+      if (!fits(rack, u, h, d)) return alert(`U${u}–U${u + h - 1} (from top) is occupied or outside the rack.`);
+      Object.assign(d, {name: b.querySelector('#fN').value.trim() || d.name, kind: b.querySelector('#fK').value, h, u, ports: +b.querySelector('#fP').value || 0,
+        sfp: +b.querySelector('#fS').value || 0, rows: +b.querySelector('#fR').value, prefix: b.querySelector('#fPP').value, sfpPrefix: b.querySelector('#fSP').value,
+        vendor: b.querySelector('#fV').value, ip: b.querySelector('#fI').value.trim(), mac: b.querySelector('#fM').value.trim(), model: b.querySelector('#fMo').value.trim()});
+      save(); closeModal(); render();
+    };
+  });
+}
+function rackDialog(r) {
+  modal(`<h4>Rack</h4><div class="fgrid"><label>Name</label><input id="rN" value="${esc(r.name)}"><label>Height (U)</label><input id="rU" type="number" min="4" max="52" value="${r.units}"></div>
+    <div class="row" style="margin-top:12px"><button class="primary" id="rOk">Save</button><button id="rC">Cancel</button><span class="sp"></span><button class="danger" id="rD">Delete rack</button></div>`, b => {
+    b.querySelector('#rC').onclick = closeModal;
+    b.querySelector('#rOk').onclick = () => {
+      const u = Math.max(4, Math.min(52, +b.querySelector('#rU').value || r.units));
+      if (S.devices.some(d => d.rack === r.id && d.u + d.h - 1 > u)) return alert('Devices are below U' + u + ' – move them first.');
+      r.name = b.querySelector('#rN').value.trim() || r.name; r.units = u; save(); closeModal(); render();
+    };
+    b.querySelector('#rD').onclick = () => {
+      if (S.racks.length < 2) return alert('Keep at least one rack.');
+      if (S.devices.some(d => d.rack === r.id)) return alert('Rack is not empty.');
+      S.racks = S.racks.filter(x => x !== r); save(); closeModal(); render();
+    };
+  });
+}
+function portDialog(d, key) {
+  const k = d.id + ':' + key, m = S.map[k] || {}, f = (FDB[d.id] || {})[key] || [];
+  SEL = k; render();
+  const pp = S.devices.filter(x => x.kind === 'patch' && x !== d);
+  let opts = '<option value="">— none —</option>';
+  if (d.kind !== 'patch') for (const p of pp) for (let i = 1; i <= p.ports; i++) opts += `<option value="${p.id}:p${i}" ${m.patch === p.id + ':p' + i ? 'selected' : ''}>${esc(p.name)} / ${i}</option>`;
+  modal(`<h4>${esc(d.name)} — ${esc(m.ifname || portName(d, key))}</h4>
+    <div class="kv">${m.vlan ? `<div>VLAN</div><div>${esc(m.vlan)}</div>` : ''}${m.proto ? `<div>Seen via</div><div>${esc(m.proto)} ${esc((m.at || '').slice(0, 16).replace('T', ' '))}</div>` : ''}
+    ${m.sw ? `<div>Patched to</div><div>${esc(linkLabel(m.sw))}</div>` : ''}${f.length ? `<div>Devices</div><div>${esc(f.join(', '))}</div>` : ''}</div>
+    <div class="fgrid" style="margin-top:10px"><label>Socket label</label><input id="pL" value="${esc(m.socket || '')}">
+    ${d.kind !== 'patch' ? `<label>Patch panel</label><select id="pP">${opts}</select>` : ''}</div>
+    <div class="row" style="margin-top:12px"><button class="primary" id="pOk">Save</button><button id="pB">Blink here</button>
+    ${d.kind !== 'patch' ? `<button id="pR">Blink real LED…</button>` : ''}<span class="sp"></span><button class="danger" id="pX">Clear</button></div>`, b => {
+    const ok = () => {
+      const lbl = b.querySelector('#pL').value.trim(), pk = b.querySelector('#pP') ? b.querySelector('#pP').value : '';
+      if (m.patch && m.patch !== pk && S.map[m.patch]) delete S.map[m.patch].sw;
+      S.map[k] = Object.assign(S.map[k] || {}, {socket: lbl, patch: pk || undefined});
+      if (pk) S.map[pk] = Object.assign(S.map[pk] || {}, {socket: lbl, sw: k});
+      save(); closeModal(); render();
+    };
+    b.querySelector('#pOk').onclick = ok;
+    b.querySelector('#pL').onkeydown = e => { if (e.key === 'Enter') ok(); };
+    b.querySelector('#pB').onclick = () => { BLINK = new Set([k]); closeModal(); render(); };
+    if (b.querySelector('#pR')) b.querySelector('#pR').onclick = () => { closeModal(); renderTarget(); $('#blinkSec').scrollIntoView({behavior: 'smooth'}); };
+    b.querySelector('#pX').onclick = () => {
+      if (m.patch && S.map[m.patch]) delete S.map[m.patch].sw;
+      if (m.sw && S.map[m.sw]) delete S.map[m.sw].patch;
+      delete S.map[k]; BLINK.delete(k); save(); closeModal(); render();
+    };
+    b.querySelector('#pL').focus();
+  });
+}
+
+// ------------------------------------------------------------------ add panel
+function renderAdd() {
+  const c = scanCandidates().filter(x => !inRack(x));
+  window._cand = c;
+  $('#addSel').innerHTML = c.length ? c.map((x, i) => `<option value="${i}">${esc(x.name)} — ${esc(x.kind)} ${esc(x.ip)}</option>`).join('') : '<option value="">(nothing new from scan)</option>';
+  $('#bAdd').disabled = !c.length;
+}
+$('#bAdd').onclick = () => { const x = window._cand[+$('#addSel').value]; if (x) { addDevice(x); save(); render(); } };
+$('#bPP24').onclick = () => { addDevice({name: 'Patch panel ' + (S.devices.filter(d => d.kind === 'patch').length + 1), kind: 'patch', ports: 24}); save(); render(); };
+$('#bPP48').onclick = () => { addDevice({name: 'Patch panel ' + (S.devices.filter(d => d.kind === 'patch').length + 1), kind: 'patch', ports: 48, h: 2, rows: 2}); save(); render(); };
+$('#bDev').onclick = () => { const d = addDevice({name: 'New device', kind: 'switch', model: ''}); save(); render(); devDialog(d); };
+$('#bRack').onclick = () => { S.racks.push({id: 'r' + Date.now().toString(36), name: 'Rack ' + (S.racks.length + 1), units: 12}); save(); render(); };
+$('#bAuto').onclick = () => { if (!SCAN) return alert('No scan loaded. Run a full scan first (option 1) or load a scan.json.'); autofill(); };
+$('#fScan').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  f.text().then(t => { try { SCAN = JSON.parse(t); if (!S.devices.length) autofill(); else render(); $('#files').textContent = 'scan: ' + f.name; } catch (x) { alert('not a scan.json'); } });
+};
+$('#bIdent').onclick = identify;
+$('#bAct').onclick = () => blink('activity');
+$('#bFlap').onclick = () => blink('flap');
+$('#bMt').onclick = () => blink('mikrotik');
+$('#bQuit').onclick = async () => { if (!LIVE || !confirm('Stop netrecon.exe?')) return; await api('/api/quit', {}); document.body.innerHTML = '<p style="padding:30px">NetRecon stopped. You can close this tab.</p>'; };
+$('#bLoad').onclick = () => { SITE = $('#site').value.trim() || 'site'; load(); };
+document.addEventListener('click', e => { if (!e.target.closest('.port') && !e.target.closest('aside') && !e.target.closest('#modal') && BLINK.size && !LAST) { BLINK = new Set(); render(); } });
+
+// ------------------------------------------------------------------ load
+async function load() {
+  $('#site').value = SITE;
+  document.title = 'NetRecon Rack — ' + SITE;
+  if (!LIVE) {
+    try { S = JSON.parse(localStorage.getItem('nr_rack_' + SITE)); } catch (e) { S = null; }
+    S = S || newState();
+    $('#caps').innerHTML = '<span class="badge no">offline – open via netrecon.exe --ui to identify</span>';
+    render();
+    return;
+  }
+  const r = await api('/api/state?site=' + encodeURIComponent(SITE));
+  if (!r.ok) { $('#caps').innerHTML = '<span class="badge no">' + esc(r.error) + '</span>'; return; }
+  CAPS = r.caps || {};
+  SCAN = r.scan;
+  S = r.rack || newState();
+  S.map = S.map || {};
+  const a = CAPS.adapter;
+  $('#caps').innerHTML = `<span class="badge ${CAPS.npcap ? 'ok' : 'no'}">Npcap ${CAPS.npcap ? '✓' : '✗'}</span> <span class="badge ${CAPS.admin ? 'ok' : 'no'}">Admin ${CAPS.admin ? '✓' : '✗'}</span> ` +
+    (a ? `<span class="badge">${esc(a.name)} · ${esc(a.speed)} · ${esc(a.ip || 'no IP')}</span>` : '<span class="badge no">no wired adapter</span>');
+  if (!CAPS.npcap) status('#istatus', 'Npcap is not installed – identify and activity blink need it (npcap.com). MikroTik API blink still works.', 'err');
+  $('#bFlap').title = CAPS.admin ? 'laptop NIC off/on' : 'needs Administrator';
+  $('#files').innerHTML = `rack: ${esc(r.rack_file)}<br>scan: ${esc(r.scan_file || 'none – run a full scan first, or load scan.json')}`;
+  if (!r.rack && SCAN) autofill(); else render();
+}
+load();
+</script>
+</body>
+</html>

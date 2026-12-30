@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetRecon.UI.ViewModels"
+             x:Class="NetRecon.UI.Views.PortSettingsView"
+             x:DataType="vm:RackViewModel">
+  <!-- the selected port's VLAN plan, simulated host and PoE (Port tab and the port sheet) -->
+  <StackPanel Spacing="6">
+    <StackPanel Spacing="4" IsVisible="{Binding HasPortEditor}">
+      <TextBlock Text="VLAN PLAN" Classes="label" />
+      <WrapPanel>
+        <ComboBox ItemsSource="{Binding PortModes}" SelectedItem="{Binding PortMode}" MinWidth="110" Margin="0,0,8,4" />
+        <TextBlock Text="untagged" Classes="muted small" VerticalAlignment="Center" Margin="0,0,4,4" />
+        <ComboBox ItemsSource="{Binding PvidChoices}" SelectedItem="{Binding PortPvid}" MinWidth="80" Margin="0,0,8,4" />
+        <TextBlock Text="tagged" Classes="muted small" VerticalAlignment="Center" Margin="0,0,4,4" />
+        <TextBox Text="{Binding PortTagged}" Watermark="all or 10,20,30-35" MinWidth="140" Margin="0,0,8,4" />
+      </WrapPanel>
+      <TextBlock Text="{Binding PortPlanHint}" Classes="muted small" TextWrapping="Wrap" />
+    </StackPanel>
+    <StackPanel Spacing="4" IsVisible="{Binding HasPortEditor}">
+      <TextBlock Text="HOST ON PORT (SIMULATED PC / PHONE / CAMERA)" Classes="label" />
+      <WrapPanel>
+        <ComboBox ItemsSource="{Binding HostModes}" SelectedItem="{Binding HostMode}" MinWidth="110" Margin="0,0,8,4" />
+        <TextBox Text="{Binding HostName}" Watermark="name, e.g. PC reception" MinWidth="150" Margin="0,0,8,4" IsVisible="{Binding HasHost}" />
+        <TextBox Text="{Binding HostIp}" Watermark="192.168.10.50" MinWidth="120" Margin="0,0,8,4" IsVisible="{Binding HostIsStatic}" />
+        <TextBlock Text="must be in VLAN" Classes="muted small" VerticalAlignment="Center" Margin="0,0,4,4" IsVisible="{Binding HasHost}" />
+        <ComboBox ItemsSource="{Binding HostVlanChoices}" SelectedItem="{Binding HostExpectText}" MinWidth="100" Margin="0,0,8,4" IsVisible="{Binding HasHost}" />
+      </WrapPanel>
+      <TextBlock Text="{Binding HostResult}" Foreground="{Binding HostResultBrush}" FontSize="12" TextWrapping="Wrap" />
+    </StackPanel>
+    <StackPanel Spacing="2" IsVisible="{Binding HasPoeOut}">
+      <CheckBox IsChecked="{Binding PortPoeOn}" Content="PoE out on this port" />
+      <TextBlock Text="{Binding PoeHint}" Classes="muted small" TextWrapping="Wrap" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

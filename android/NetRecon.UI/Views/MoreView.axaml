@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetRecon.UI.ViewModels"
+             xmlns:c="using:NetRecon.UI.Controls"
+             x:Class="NetRecon.UI.Views.MoreView"
+             x:DataType="vm:MoreViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.menu">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Background" Value="{StaticResource Panel}" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="14,12" />
+      <Setter Property="Margin" Value="10,4" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Margin="0,10,0,16">
+      <TextBlock Text="Tools" Classes="h1" Margin="16,0,16,6" />
+      <Button Classes="menu" Command="{Binding OpenCommand}" CommandParameter="rack">
+        <Grid ColumnDefinitions="40,*,Auto">
+          <c:LineIcon Data="{StaticResource IconRack}" Width="24" Height="24" Foreground="{StaticResource Accent}" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="Rack / Ports" FontWeight="SemiBold" FontSize="15" />
+            <TextBlock Text="Plan racks with real models, cables, VLANs, IPs, DHCP and PoE; check and test the plan" Classes="muted small" TextWrapping="Wrap" />
+          </StackPanel>
+          <c:LineIcon Grid.Column="2" Data="{StaticResource IconChevron}" Width="16" Height="16" Foreground="{StaticResource Muted}" />
+        </Grid>
+      </Button>
+      <Button Classes="menu" Command="{Binding OpenCommand}" CommandParameter="sites">
+        <Grid ColumnDefinitions="40,*,Auto">
+          <c:LineIcon Data="{StaticResource IconSites}" Width="24" Height="24" Foreground="{StaticResource ChartBlue}" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="Sites" FontWeight="SemiBold" FontSize="15" />
+            <TextBlock Text="Customers / sites: add one, switch to it, open its scans" Classes="muted small" TextWrapping="Wrap" />
+          </StackPanel>
+          <c:LineIcon Grid.Column="2" Data="{StaticResource IconChevron}" Width="16" Height="16" Foreground="{StaticResource Muted}" />
+        </Grid>
+      </Button>
+      <Button Classes="menu" Command="{Binding OpenCommand}" CommandParameter="vendors">
+        <Grid ColumnDefinitions="40,*,Auto">
+          <c:LineIcon Data="{StaticResource IconKey}" Width="24" Height="24" Foreground="{StaticResource ChartGreen}" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="Vendor logins" FontWeight="SemiBold" FontSize="15" />
+            <TextBlock Text="UniFi, MikroTik, Omada, Aruba, Meraki, Cisco / SSH switches" Classes="muted small" TextWrapping="Wrap" />
+          </StackPanel>
+          <c:LineIcon Grid.Column="2" Data="{StaticResource IconChevron}" Width="16" Height="16" Foreground="{StaticResource Muted}" />
+        </Grid>
+      </Button>
+
+      <Button Classes="menu" Command="{Binding OpenCommand}" CommandParameter="monitor">
+        <Grid ColumnDefinitions="40,*,Auto,Auto">
+          <c:LineIcon Data="{StaticResource IconMonitor}" Width="24" Height="24" Foreground="{StaticResource Accent}" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="Monitoring" FontWeight="SemiBold" FontSize="15" />
+            <TextBlock Text="{Binding MonitorState}" Classes="muted small" TextWrapping="Wrap" />
+          </StackPanel>
+          <Border Grid.Column="2" IsVisible="{Binding HasMonitorBadge}" Background="{StaticResource Accent}" CornerRadius="10" MinWidth="22" Height="20" Padding="6,0" Margin="6,0" VerticalAlignment="Center">
+            <TextBlock Text="{Binding MonitorBadge}" Foreground="#15181D" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <c:LineIcon Grid.Column="3" Data="{StaticResource IconChevron}" Width="16" Height="16" Foreground="{StaticResource Muted}" />
+        </Grid>
+      </Button>
+
+      <Button Classes="menu" Command="{Binding OpenCommand}" CommandParameter="wifi">
+        <Grid ColumnDefinitions="40,*,Auto">
+          <c:LineIcon Data="{StaticResource IconWifi}" Width="24" Height="24" Foreground="{StaticResource ChartBlue}" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="Wi-Fi analyzer" FontWeight="SemiBold" FontSize="15" />
+            <TextBlock Text="Nearby networks, signal, channels and security" Classes="muted small" TextWrapping="Wrap" />
+          </StackPanel>
+          <c:LineIcon Grid.Column="2" Data="{StaticResource IconChevron}" Width="16" Height="16" Foreground="{StaticResource Muted}" />
+        </Grid>
+      </Button>
+
+      <Button Classes="menu" Command="{Binding OpenCommand}" CommandParameter="wifisec">
+        <Grid ColumnDefinitions="40,*,Auto">
+          <c:LineIcon Data="{StaticResource IconLock}" Width="24" Height="24" Foreground="{StaticResource SevCritical}" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="Wi-Fi security" FontWeight="SemiBold" FontSize="15" />
+            <TextBlock Text="Open/WEP/TKIP, evil twins, rogue APs, WPS (passive)" Classes="muted small" TextWrapping="Wrap" />
+          </StackPanel>
+          <c:LineIcon Grid.Column="2" Data="{StaticResource IconChevron}" Width="16" Height="16" Foreground="{StaticResource Muted}" />
+        </Grid>
+      </Button>
+
+      <Button Classes="menu" Command="{Binding OpenCommand}" CommandParameter="history">
+        <Grid ColumnDefinitions="40,*,Auto">
+          <c:LineIcon Data="{StaticResource IconSites}" Width="24" Height="24" Foreground="{StaticResource ChartGreen}" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="Scan history" FontWeight="SemiBold" FontSize="15" />
+            <TextBlock Text="Open, share, export or delete saved scans" Classes="muted small" TextWrapping="Wrap" />
+          </StackPanel>
+          <c:LineIcon Grid.Column="2" Data="{StaticResource IconChevron}" Width="16" Height="16" Foreground="{StaticResource Muted}" />
+        </Grid>
+      </Button>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

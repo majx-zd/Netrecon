@@ -1,0 +1,200 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             x:Class="NetReconDesk.Views.ConfigBackupView"
+             x:DataType="vm:ConfigBackupViewModel">
+  <UserControl.Resources>
+    <!-- see-through, so they work on any background -->
+    <SolidColorBrush x:Key="DiffOldBg" Color="#26EF5350" />
+    <SolidColorBrush x:Key="DiffNewBg" Color="#2681C784" />
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="ListBox.diff ListBoxItem">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="ListBox.diff ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.diff ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.diff SelectableTextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="6,1,8,1" />
+    </Style>
+    <Style Selector="ListBox.diff TextBlock.no">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="Margin" Value="0,2,4,0" />
+    </Style>
+    <Style Selector="ListBox.diff Border.old"><Setter Property="Background" Value="{StaticResource DiffOldBg}" /></Style>
+    <Style Selector="ListBox.diff Border.new"><Setter Property="Background" Value="{StaticResource DiffNewBg}" /></Style>
+  </UserControl.Styles>
+
+  <Grid ColumnDefinitions="350,*">
+    <Grid RowDefinitions="1.1*,*">
+      <!-- devices -->
+      <c:TilePanel Title="Devices with a login" Icon="{StaticResource IconKey}">
+        <c:TilePanel.HeaderRight>
+          <Button Classes="ghost" Padding="10,4" FontSize="12" Content="Back up all" Command="{Binding BackupAllCommand}" IsVisible="{Binding HasLogins}" IsEnabled="{Binding Idle}"
+                  ToolTip.Tip="Log in once to every device below and save its config" />
+        </c:TilePanel.HeaderRight>
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,8,0,0">
+            <StackPanel Spacing="2" IsVisible="{Binding IsMikrotik}">
+              <CheckBox IsChecked="{Binding Secrets}" Content="Include passwords and keys" FontSize="12" MinHeight="26"
+                        ToolTip.Tip="Off: the export leaves out Wi-Fi keys, PPPoE and VPN passwords. On: they are saved as readable text in the file. You need them to restore the router completely." />
+              <CheckBox IsChecked="{Binding ViaApi}" Content="Read through the API instead of SSH" FontSize="12" MinHeight="26"
+                        ToolTip.Tip="For routers with SSH turned off. The router then writes a temporary file to its own storage, which is deleted right after. The user needs the write, ftp and sensitive policies." />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding AskSshPort}">
+              <TextBlock Text="SSH port" Classes="muted small" VerticalAlignment="Center" />
+              <NumericUpDown Value="{Binding SshPort}" Minimum="1" Maximum="65535" FormatString="0" ShowButtonSpinner="False" Width="90" FontSize="12" />
+            </StackPanel>
+            <TextBlock Text="{Binding SiteText}" Classes="muted small" TextWrapping="Wrap" />
+          </StackPanel>
+          <Panel>
+            <StackPanel IsVisible="{Binding !HasDevices}" Spacing="10" VerticalAlignment="Center">
+              <TextBlock Text="No logins for this site yet. Add the MikroTik, Cisco, HP, Aruba or D-Link login of a device, then its config can be saved here." Classes="muted small" TextWrapping="Wrap" TextAlignment="Center" />
+              <Button Classes="ghost" Content="Add a login" Command="{Binding OpenLoginsCommand}" HorizontalAlignment="Center" />
+            </StackPanel>
+            <ListBox Classes="plain" ItemsSource="{Binding Devices}" SelectedItem="{Binding Selected}" IsVisible="{Binding HasDevices}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ConfigDeviceRow">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Sub}" Classes="muted small" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Last}" Classes="muted small" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="accent" Padding="10,5" FontSize="12" VerticalAlignment="Center" Content="Back up config" Command="{Binding BackupCommand}" IsVisible="{Binding CanBackup}"
+                            IsEnabled="{Binding $parent[UserControl].((vm:ConfigBackupViewModel)DataContext).Idle}" ToolTip.Tip="Log in once and save the whole config with date and time" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Panel>
+        </DockPanel>
+      </c:TilePanel>
+
+      <!-- history -->
+      <c:TilePanel Grid.Row="1" Title="Config history" Icon="{StaticResource IconClock}">
+        <c:TilePanel.HeaderRight>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button Classes="ghost" Padding="7,4" Command="{Binding OpenFileCommand}" IsEnabled="{Binding HasHistory}" ToolTip.Tip="Open the selected file"><c:LineIcon Data="{StaticResource IconExternal}" Width="13" Height="13" /></Button>
+            <Button Classes="ghost" Padding="7,4" Command="{Binding OpenFolderCommand}" ToolTip.Tip="Open the configs folder"><c:LineIcon Data="{StaticResource IconFolder}" Width="13" Height="13" /></Button>
+            <Button Classes="ghost" Padding="7,4" Command="{Binding AskDeleteCommand}" IsEnabled="{Binding HasHistory}" ToolTip.Tip="Delete the selected backup"><c:LineIcon Data="{StaticResource IconTrash}" Width="13" Height="13" /></Button>
+          </StackPanel>
+        </c:TilePanel.HeaderRight>
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10" Margin="0,0,0,8" IsVisible="{Binding ConfirmDelete}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="{Binding Shown.When, StringFormat='Delete the backup of {0}? The file is removed from this PC.', FallbackValue=''}" TextWrapping="Wrap" FontSize="12.5" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="danger" Content="Delete" Command="{Binding DeleteCommand}" />
+                <Button Classes="ghost" Content="Cancel" Command="{Binding CancelDeleteCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <Panel>
+            <TextBlock IsVisible="{Binding !HasHistory}" Text="Saved configs of the selected device show here." Classes="muted small" HorizontalAlignment="Center" Margin="0,20,0,0" />
+            <ListBox Classes="plain" ItemsSource="{Binding History}" SelectedItem="{Binding Shown}" IsVisible="{Binding HasHistory}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ConfigSnapshotRow">
+                  <StackPanel ToolTip.Tip="{Binding Tip}" Background="Transparent">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Changes}" FontSize="11.5" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" IsVisible="{Binding HasChanges}" />
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Changes}" Classes="muted small" VerticalAlignment="Center" IsVisible="{Binding !HasChanges}" />
+                      <TextBlock Text="{Binding When}" FontWeight="SemiBold" FontSize="12.5" />
+                    </DockPanel>
+                    <DockPanel>
+                      <c:LineIcon DockPanel.Dock="Left" Data="{StaticResource IconAlert}" Width="11" Height="11" Margin="0,0,5,0" Foreground="{DynamicResource ChartYellow}" IsVisible="{Binding HasWarning}" />
+                      <TextBlock Text="{Binding Info}" Classes="muted small" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Panel>
+        </DockPanel>
+      </c:TilePanel>
+    </Grid>
+
+    <!-- comparison -->
+    <c:TilePanel Grid.Column="1" Title="Compare" Icon="{StaticResource IconCopy}">
+      <c:TilePanel.HeaderRight>
+        <TextBlock Text="{Binding DiffNote}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </c:TilePanel.HeaderRight>
+      <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10,8" Margin="0,0,0,10" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Classes="ghost" Content="Stop" Padding="10,3" Command="{Binding StopCommand}" IsVisible="{Binding Busy}" />
+            <ProgressBar DockPanel.Dock="Right" IsIndeterminate="True" Width="80" Margin="10,0" IsVisible="{Binding Busy}" />
+            <c:LineIcon DockPanel.Dock="Left" Data="{StaticResource IconAlert}" Width="14" Height="14" Foreground="{DynamicResource ChartYellow}" Margin="0,1,6,0" VerticalAlignment="Top" IsVisible="{Binding Problem}" />
+            <SelectableTextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12.5" VerticalAlignment="Center" />
+          </DockPanel>
+        </Border>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6" IsVisible="{Binding CanCompare}">
+          <StackPanel Margin="0,0,10,6" IsVisible="{Binding !WholeFile}">
+            <TextBlock Text="OLDER" Classes="label" />
+            <ComboBox ItemsSource="{Binding History}" SelectedItem="{Binding From}" Width="172" FontSize="12.5" />
+          </StackPanel>
+          <StackPanel Margin="0,0,10,6">
+            <TextBlock Text="NEWER" Classes="label" />
+            <ComboBox ItemsSource="{Binding History}" SelectedItem="{Binding To}" Width="172" FontSize="12.5" />
+          </StackPanel>
+          <StackPanel Margin="0,0,10,6">
+            <TextBlock Text="VIEW" Classes="label" />
+            <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Width="145" FontSize="12.5" />
+          </StackPanel>
+          <CheckBox IsChecked="{Binding OnlyChanges}" Content="Only changes" VerticalAlignment="Bottom" Margin="0,0,14,6" IsVisible="{Binding !WholeFile}" />
+          <Button Classes="ghost" Content="Copy as text" Command="{Binding CopyDiffCommand}" VerticalAlignment="Bottom" Margin="0,0,0,6" Padding="10,6" FontSize="12.5" />
+        </WrapPanel>
+        <Panel>
+          <TextBlock Text="{Binding EmptyText}" Classes="muted" IsVisible="{Binding !HasRows}" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <Border Background="{DynamicResource TermBg}" CornerRadius="8" ClipToBounds="True" IsVisible="{Binding HasRows}">
+            <ListBox Classes="diff" ItemsSource="{Binding Rows}" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.DataTemplates>
+                <DataTemplate x:DataType="vm:DiffGapRow">
+                  <Border Background="{DynamicResource PanelAlt}" Padding="10,3">
+                    <TextBlock Text="{Binding Text}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{DynamicResource TermBlue}" TextTrimming="CharacterEllipsis" />
+                  </Border>
+                </DataTemplate>
+                <DataTemplate x:DataType="vm:DiffSideRow">
+                  <Grid ColumnDefinitions="*,1,*">
+                    <Border Classes.old="{Binding IsOld}">
+                      <Grid ColumnDefinitions="44,*">
+                        <TextBlock Classes="no" Text="{Binding OldNo}" />
+                        <c:DiffText Grid.Column="1" IsOld="True" Segments="{Binding Old}" Foreground="{DynamicResource TermFg}" />
+                      </Grid>
+                    </Border>
+                    <Border Grid.Column="1" Background="{DynamicResource PanelBorder}" />
+                    <Border Grid.Column="2" Classes.new="{Binding IsNew}">
+                      <Grid ColumnDefinitions="44,*">
+                        <TextBlock Classes="no" Text="{Binding NewNo}" />
+                        <c:DiffText Grid.Column="1" Segments="{Binding New}" Foreground="{DynamicResource TermFg}" />
+                      </Grid>
+                    </Border>
+                  </Grid>
+                </DataTemplate>
+                <DataTemplate x:DataType="vm:DiffLineRow">
+                  <Border Classes.old="{Binding IsOld}" Classes.new="{Binding IsNew}">
+                    <Grid ColumnDefinitions="44,44,14,*">
+                      <TextBlock Classes="no" Text="{Binding OldNo}" />
+                      <TextBlock Grid.Column="1" Classes="no" Text="{Binding NewNo}" />
+                      <TextBlock Grid.Column="2" Text="{Binding Mark}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource TermFg}" HorizontalAlignment="Center" Margin="0,1" />
+                      <c:DiffText Grid.Column="3" IsOld="{Binding IsOld}" Segments="{Binding Text}" Foreground="{DynamicResource TermFg}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ListBox.DataTemplates>
+            </ListBox>
+          </Border>
+        </Panel>
+      </DockPanel>
+    </c:TilePanel>
+  </Grid>
+</UserControl>

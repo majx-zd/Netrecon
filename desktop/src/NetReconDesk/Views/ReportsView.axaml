@@ -1,0 +1,184 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:c="using:NetReconDesk.Controls"
+             xmlns:local="using:NetReconDesk.Views"
+             x:Class="NetReconDesk.Views.ReportsView"
+             x:DataType="vm:ReportsViewModel">
+  <Panel>
+    <local:NoScanHint IsVisible="{Binding !HasScans}" />
+    <Grid ColumnDefinitions="*,*" IsVisible="{Binding HasScans}">
+      <!-- left: what goes into the report -->
+      <c:TilePanel Grid.Column="0" Title="Report contents" Icon="{StaticResource IconReport}" Margin="0,0,6,0">
+        <ScrollViewer>
+          <StackPanel Spacing="12" Margin="0,0,10,0">
+            <StackPanel Spacing="4">
+              <TextBlock Text="QUICK PICK" Classes="label" />
+              <WrapPanel>
+                <Button Classes="ghost" Content="Full report" Command="{Binding PresetFullCommand}" Margin="0,0,6,6"
+                        ToolTip.Tip="Network state, security status, all vulnerabilities, before/after (if an earlier scan is picked), re-audits, Wi-Fi and your notes" />
+                <Button Classes="ghost" Content="Network state" Command="{Binding PresetNetworkCommand}" Margin="0,0,6,6" />
+                <Button Classes="ghost" Content="Security &amp; vulnerabilities" Command="{Binding PresetVulnsCommand}" Margin="0,0,6,6" />
+                <Button Classes="ghost" Content="After fixing (before / after)" Command="{Binding PresetAfterFixCommand}" Margin="0,0,6,6"
+                        ToolTip.Tip="Score before and after, what got fixed, what is still open, what is new, and your notes on what you changed" />
+              </WrapPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+              <TextBlock Text="SCAN TO REPORT ON" Classes="label" />
+              <ComboBox ItemsSource="{Binding Scans}" SelectedItem="{Binding SelectedScan}" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ScanChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="COMPARE WITH (BEFORE FIXES)" Classes="label" />
+              <ComboBox ItemsSource="{Binding Baselines}" SelectedItem="{Binding SelectedBaseline}" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ScanChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <TextBlock Classes="muted small" TextWrapping="Wrap"
+                         Text="Fixed something? Run a new scan, or re-audit just that device in Devices → Audit security. Then pick the new scan above and the older one here: the report lists what is fixed, still open and new." />
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Button Classes="link" Content="Run a new scan ↗" Command="{Binding GoScanCommand}" />
+                <Button Classes="link" Content="Re-audit a device ↗" Command="{Binding GoDevicesCommand}" />
+              </StackPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="2">
+              <TextBlock Text="SECTIONS" Classes="label" />
+              <CheckBox IsChecked="{Binding Network}" Content="Network state: gateways, DNS, subnets, VLANs, DHCP servers, every device with ports" />
+              <CheckBox IsChecked="{Binding Security}" Content="Security status: score, grade, counts, top actions, worst devices" />
+              <CheckBox IsChecked="{Binding Vulnerabilities}" Content="Vulnerabilities: every finding with what was seen, why it matters, how to fix" />
+              <CheckBox IsChecked="{Binding Changes}" Content="Before / after: fixed, still open, new findings, score change, device and port changes" />
+              <CheckBox IsChecked="{Binding ReAudits}">
+                <TextBlock TextWrapping="Wrap"><Run Text="Device re-audits after the scan  " /><Run Text="{Binding ReAuditText}" Foreground="{DynamicResource Muted}" FontSize="11.5" /></TextBlock>
+              </CheckBox>
+              <CheckBox IsChecked="{Binding Wifi}">
+                <TextBlock TextWrapping="Wrap"><Run Text="Wi-Fi security review  " /><Run Text="{Binding WifiText}" Foreground="{DynamicResource Muted}" FontSize="11.5" /></TextBlock>
+              </CheckBox>
+              <CheckBox IsChecked="{Binding Notes}" Content="Changes made / remediation notes (below)" />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,10,150">
+              <StackPanel Spacing="4">
+                <TextBlock Text="REPORT TITLE" Classes="label" />
+                <TextBox Text="{Binding ReportTitle}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Spacing="4">
+                <TextBlock Text="SHOW FINDINGS FROM" Classes="label" />
+                <ComboBox ItemsSource="{Binding SeverityLevels}" SelectedItem="{Binding MinSeverity}" HorizontalAlignment="Stretch" ToolTip.Tip="Lowest severity included in the report" />
+              </StackPanel>
+            </Grid>
+
+            <StackPanel Spacing="4">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="link" Content="+ add dated line" Command="{Binding StampNoteCommand}" />
+                <TextBlock Text="WHAT WAS CHANGED / FIXED (SAVED PER SITE)" Classes="label" VerticalAlignment="Center" />
+              </DockPanel>
+              <TextBox Text="{Binding NotesText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="110" MaxHeight="260"
+                       Watermark="e.g. 21.12.2026 - Disabled SMBv1 on the NAS, closed Telnet on the switch, changed the default admin password on the camera NVR. Leave an empty line between entries." />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </c:TilePanel>
+
+      <!-- right: export -->
+      <c:TilePanel Grid.Column="1" Title="Export" Icon="{StaticResource IconDownload}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Spacing="12">
+            <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="12">
+              <StackPanel Spacing="8">
+                <TextBlock Text="Client Report" FontWeight="SemiBold" FontSize="14" />
+                <TextBlock Classes="muted small" TextWrapping="Wrap"
+                           Text="A PDF to hand to the customer, with your logo and color: cover, summary, network map, device inventory, findings and recommendations in plain words. It uses the scan, the earlier scan and the lowest level picked on the left." />
+                <StackPanel>
+                  <TextBlock Text="CLIENT NAME ON THE COVER" Classes="label" />
+                  <TextBox Text="{Binding ClientName}" />
+                </StackPanel>
+                <StackPanel>
+                  <CheckBox IsChecked="{Binding ClientNotes}" Content="Add my notes as &quot;Work already done&quot;" />
+                  <CheckBox IsChecked="{Binding ClientSteps}" Content="Add the technical steps (commands, menu paths)" />
+                  <CheckBox IsChecked="{Binding ClientOwnDevices}" Content="Include this PC and its VPN peers"
+                            ToolTip.Tip="Off: the PC that made the scan and the computers it reaches over Tailscale, Radmin and similar stay out of the report, because they are usually yours and not the customer's." />
+                </StackPanel>
+                <Button Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,12" Command="{Binding ExportClientCommand}" IsEnabled="{Binding !Busy}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <c:LineIcon Data="{StaticResource IconReport}" Width="16" Height="16" Foreground="{DynamicResource OnAccent}" />
+                    <TextBlock Text="Client Report (PDF)" />
+                  </StackPanel>
+                </Button>
+                <WrapPanel>
+                  <TextBlock Text="{Binding BrandText}" Classes="muted small" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <Button Classes="link" Content="Company details ↗" Command="{Binding GoSettingsCommand}" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="TECHNICAL REPORT" Classes="label" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap"
+                       Text="Pick a format. The file is saved in the site's reports folder and opens right away, so you can print it from there. Same content in every format." />
+            <UniformGrid Columns="2">
+              <Button Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,12" Margin="0,0,6,6" Command="{Binding ExportPdfCommand}" IsEnabled="{Binding !Busy}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <c:LineIcon Data="{StaticResource IconReport}" Width="16" Height="16" Foreground="{DynamicResource OnAccent}" />
+                  <TextBlock Text="PDF (print)" />
+                </StackPanel>
+              </Button>
+              <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,12" Margin="0,0,0,6" Command="{Binding ExportXlsxCommand}" IsEnabled="{Binding !Busy}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <c:LineIcon Data="{StaticResource IconOverview}" Width="16" Height="16" />
+                  <TextBlock Text="Excel (.xlsx)" />
+                </StackPanel>
+              </Button>
+              <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,12" Margin="0,0,6,0" Command="{Binding ExportDocxCommand}" IsEnabled="{Binding !Busy}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <c:LineIcon Data="{StaticResource IconReport}" Width="16" Height="16" />
+                  <TextBlock Text="Word (.docx)" />
+                </StackPanel>
+              </Button>
+              <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,12" Command="{Binding ExportTxtCommand}" IsEnabled="{Binding !Busy}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <c:LineIcon Data="{StaticResource IconSettings}" Width="16" Height="16" />
+                  <TextBlock Text="Text (.txt)" />
+                </StackPanel>
+              </Button>
+            </UniformGrid>
+            <Grid ColumnDefinitions="*,8,Auto">
+              <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Save all four formats" Command="{Binding ExportAllCommand}" IsEnabled="{Binding !Busy}" />
+              <Button Grid.Column="2" Classes="ghost" Command="{Binding OpenFolderCommand}" ToolTip.Tip="{Binding OutputFolder}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <c:LineIcon Data="{StaticResource IconFolder}" Width="14" Height="14" />
+                  <TextBlock Text="Reports folder" />
+                </StackPanel>
+              </Button>
+            </Grid>
+            <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <StackPanel Spacing="6">
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12.5" />
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding Busy}" />
+              </StackPanel>
+            </Border>
+            <TextBlock Text="SAVED THIS SESSION" Classes="label" Margin="0,6,0,0" />
+          </StackPanel>
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Exported}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ExportedFile">
+                  <Grid ColumnDefinitions="48,*,Auto" Margin="0,0,0,6">
+                    <Border CornerRadius="4" Padding="5,1" Height="18" VerticalAlignment="Center" HorizontalAlignment="Left" Background="{DynamicResource Accent}">
+                      <TextBlock Text="{Binding Format}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <Button Grid.Column="2" Classes="link" Content="Open ↗" Command="{Binding OpenCommand}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </c:TilePanel>
+    </Grid>
+  </Panel>
+</UserControl>

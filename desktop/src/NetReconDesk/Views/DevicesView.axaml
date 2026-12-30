@@ -1,0 +1,532 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetReconDesk.ViewModels"
+             xmlns:m="using:NetReconDesk.Models"
+             xmlns:c="using:NetReconDesk.Controls"
+             xmlns:local="using:NetReconDesk.Views"
+             x:Class="NetReconDesk.Views.DevicesView"
+             x:Name="Root"
+             x:DataType="vm:DevicesViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.type"><Setter Property="Width" Value="138" /></Style>
+    <Style Selector="TextBlock.typeline"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="local|DevicesView.narrow TextBlock.typeline"><Setter Property="IsVisible" Value="True" /></Style>
+    <!-- small window: the type gets a line of its own -->
+    <Style Selector="local|DevicesView.narrow TextBlock.type"><Setter Property="Width" Value="0" /></Style>
+    <!-- ports and vendor too: the name gets their room -->
+    <Style Selector="TextBlock.ports"><Setter Property="Width" Value="46" /><Setter Property="TextAlignment" Value="Right" /></Style>
+    <Style Selector="local|DevicesView.narrow TextBlock.ports"><Setter Property="Width" Value="0" /></Style>
+    <Style Selector="local|DevicesView.narrow :is(Control).vendor"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="local|DevicesView.narrow :is(Control).name"><Setter Property="Grid.ColumnSpan" Value="3" /></Style>
+  </UserControl.Styles>
+  <Panel>
+    <local:NoScanHint IsVisible="{Binding !HasScan}" />
+    <Grid IsVisible="{Binding HasScan}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="0.7*" MinWidth="408" MaxWidth="420" />
+      </Grid.ColumnDefinitions>
+      <c:TilePanel Grid.Column="0" Title="Devices" Icon="{StaticResource IconDevices}">
+        <c:TilePanel.HeaderRight>
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock Text="{Binding CountText}" Classes="muted small" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding UptimePeriods}" SelectedItem="{Binding UptimePeriod}" Width="150"
+                      ToolTip.Tip="Period of the UPTIME column, today included." />
+          </StackPanel>
+        </c:TilePanel.HeaderRight>
+        <DockPanel>
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,10,160,10,180" Margin="0,0,0,10">
+            <TextBox Text="{Binding Search}" ToolTip.Tip="port:443 lists only the devices with exactly that port open" Watermark="Search IP, name, MAC, vendor, port, title…">
+              <TextBox.InnerLeftContent>
+                <c:LineIcon Data="{StaticResource IconSearch}" Width="14" Height="14" Margin="8,0,0,0" Foreground="{DynamicResource Muted}" />
+              </TextBox.InnerLeftContent>
+            </TextBox>
+            <ComboBox Grid.Column="2" ItemsSource="{Binding GroupByOptions}" SelectedItem="{Binding GroupBy}" HorizontalAlignment="Stretch"
+                      ToolTip.Tip="Group the device list by type, connection (LAN / VPN), or subnet. Groups can be collapsed." />
+            <ComboBox Grid.Column="4" ItemsSource="{Binding TypeFilters}" SelectedItem="{Binding TypeFilter}" HorizontalAlignment="Stretch" />
+          </Grid>
+          <TextBlock DockPanel.Dock="Bottom" Text="{Binding TypeNote}" Classes="muted small" TextWrapping="Wrap" Margin="10,8,10,0"
+                     IsVisible="{Binding TypeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock DockPanel.Dock="Bottom" Text="{Binding LeftOutNote}" Classes="muted small" TextWrapping="Wrap" Margin="10,8,10,0"
+                     IsVisible="{Binding LeftOutNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock DockPanel.Dock="Bottom" Text="{Binding FavoriteNote}" Classes="muted small" TextWrapping="Wrap" Margin="10,8,10,0"
+                     IsVisible="{Binding FavoriteNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="26,106,*,Auto,1.3*,92,60,Auto,42,52" Margin="10,0,10,6">
+            <TextBlock Grid.Column="1" Text="IP" Classes="label" />
+            <TextBlock Grid.Column="2" Text="NAME" Classes="label name" />
+            <TextBlock Grid.Column="3" Text="TYPE" Classes="label type" />
+            <TextBlock Grid.Column="4" Text="VENDOR · MODEL · OS" Classes="label vendor" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+            <TextBlock Grid.Column="5" Text="FIRMWARE" Classes="label"
+                       ToolTip.Tip="Version read from SNMP, LLDP/CDP, FTP/Telnet/SSH greetings, vendor logins and Discover. Coloured = known vulnerabilities. Type &quot;vulnerable firmware&quot; in the search box to list only those." />
+            <TextBlock Grid.Column="6" Text="UPTIME" Classes="label" HorizontalAlignment="Right"
+                       ToolTip.Tip="How much of the time the device was online in the chosen period, worked out from the scans of this site. Each scan counts for up to 12 hours around it; time without scans is left out. Coloured below 99% (yellow) and 95% (red) for gear that should always run." />
+            <TextBlock Grid.Column="7" Text="PORTS" Classes="label ports" />
+            <TextBlock Grid.Column="8" Text="SCORE" Classes="label" HorizontalAlignment="Right" />
+          </Grid>
+          <TextBlock DockPanel.Dock="Bottom" Text="{Binding UptimeNote}" Classes="muted small" TextWrapping="Wrap" Margin="10,6,10,0"
+                     IsVisible="{Binding UptimeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <!-- known devices the newest scan did not find -->
+          <StackPanel DockPanel.Dock="Bottom" IsVisible="{Binding OfflineText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <Button Classes="ghost" Command="{Binding ToggleOfflineCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" Margin="0,8,0,2"
+                    ToolTip.Tip="Devices seen here in the last 90 days that did not answer the newest scan. Gear that should always run comes first.">
+              <Grid ColumnDefinitions="16,*">
+                <TextBlock Text="▾" FontSize="11" VerticalAlignment="Center" IsVisible="{Binding OfflineOpen}" />
+                <TextBlock Text="▸" FontSize="11" VerticalAlignment="Center" IsVisible="{Binding !OfflineOpen}" />
+                <TextBlock Grid.Column="1" Text="{Binding OfflineText}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" />
+              </Grid>
+            </Button>
+            <ScrollViewer MaxHeight="220" IsVisible="{Binding OfflineOpen}">
+              <ItemsControl ItemsSource="{Binding OfflineRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:OfflineRow">
+                    <Panel ToolTip.Tip="{Binding Tip}" Background="Transparent">
+                    <Border IsVisible="{Binding Marked}" Background="#26FF8A1E" BorderBrush="{DynamicResource Accent}" BorderThickness="1" CornerRadius="5" Margin="2,1" />
+                    <Grid ColumnDefinitions="26,106,*,Auto,Auto,60" Margin="10,5">
+                      <Ellipse Width="8" Height="8" HorizontalAlignment="Left" Stroke="{Binding TypeBrush}" StrokeThickness="1.5" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding U.Ip}" Classes="mono" FontSize="12.5" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <TextBlock Grid.Column="3" Text="{Binding U.TypeLabel}" Classes="muted type" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="4" Text="{Binding LastSeen, StringFormat='seen {0}'}" Classes="muted" FontSize="12.5" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="5" Text="{Binding UptimeText}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{Binding UptimeBrush}" />
+                    </Grid>
+                    </Panel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </StackPanel>
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Groups}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DeviceGroup">
+                  <StackPanel>
+                    <Button Classes="ghost" IsVisible="{Binding HasHeader}" Command="{Binding ToggleCommand}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" Margin="0,4,0,2">
+                      <Grid ColumnDefinitions="16,*,Auto">
+                        <TextBlock Grid.Column="0" Text="▾" FontSize="11" VerticalAlignment="Center" IsVisible="{Binding Expanded}" />
+                        <TextBlock Grid.Column="0" Text="▸" FontSize="11" VerticalAlignment="Center" IsVisible="{Binding !Expanded}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                          <c:LineIcon Data="{StaticResource IconStar}" Width="13" Height="13" IsVisible="{Binding IsFavorites}"
+                                      Foreground="{DynamicResource ChartYellow}" Fill="{DynamicResource ChartYellow}" />
+                          <TextBlock Text="{Binding Header}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding CountText}" Classes="muted small" Margin="8,0,0,0" VerticalAlignment="Center" />
+                      </Grid>
+                    </Button>
+                    <ListBox Classes="plain" ItemsSource="{Binding Rows}" IsVisible="{Binding Expanded}"
+                             SelectedItem="{Binding DataContext.Selected, ElementName=Root, Mode=TwoWay}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HostRow">
+                          <Grid ColumnDefinitions="26,106,*,Auto,1.3*,92,60,Auto,42,52" RowDefinitions="Auto,Auto" Background="Transparent">
+                            <ToolTip.Tip>
+                              <TextBlock Text="{Binding Details}" FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                            </ToolTip.Tip>
+                            <Grid.ContextMenu>
+                              <ContextMenu>
+                                <MenuItem Header="{Binding FavoriteHeader}" Command="{Binding ToggleFavoriteCommand}">
+                                  <MenuItem.Icon>
+                                    <c:LineIcon Data="{StaticResource IconStar}" Width="13" Height="13" />
+                                  </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="This is a…" IsEnabled="{Binding CanSetType}" ItemsSource="{Binding TypeChoices}">
+                                  <MenuItem.Icon>
+                                    <c:LineIcon Data="{StaticResource IconDevices}" Width="13" Height="13" />
+                                  </MenuItem.Icon>
+                                  <MenuItem.ItemContainerTheme>
+                                    <ControlTheme TargetType="MenuItem" x:DataType="vm:TypeChoice" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                      <Setter Property="Header" Value="{Binding Label}" />
+                                      <Setter Property="Icon" Value="{Binding Mark}" />
+                                      <Setter Property="Command" Value="{Binding PickCommand}" />
+                                    </ControlTheme>
+                                  </MenuItem.ItemContainerTheme>
+                                </MenuItem>
+                                <Separator />
+                                <MenuItem Header="Copy IP" Command="{Binding CopyIpCommand}" />
+                                <MenuItem Header="Copy MAC" Command="{Binding CopyMacCommand}" />
+                                <MenuItem Header="Copy name" Command="{Binding CopyNameCommand}" />
+                                <MenuItem Header="Copy vendor / model" Command="{Binding CopyVendorCommand}" />
+                                <Separator />
+                                <MenuItem Header="Ping this device" Command="{Binding PingRowCommand}">
+                                  <MenuItem.Icon>
+                                    <c:LineIcon Data="{StaticResource IconPing}" Width="13" Height="13" />
+                                  </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Traceroute to this device" Command="{Binding TraceCommand}"
+                                          ToolTip.Tip="Opens the Tools page and shows every hop on the way.">
+                                  <MenuItem.Icon>
+                                    <c:LineIcon Data="{StaticResource IconTopology}" Width="13" Height="13" />
+                                  </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Wake (Wake-on-LAN)" IsEnabled="{Binding CanWake}">
+                                  <MenuItem.Icon>
+                                    <c:LineIcon Data="{StaticResource IconPower}" Width="13" Height="13" />
+                                  </MenuItem.Icon>
+                                  <MenuItem Header="Wake" Command="{Binding WakeCommand}" ToolTip.Tip="Sends both kinds below." />
+                                  <MenuItem Header="Broadcast only" Command="{Binding WakeBroadcastCommand}"
+                                            ToolTip.Tip="255.255.255.255 out of every network adapter of this PC. For devices in the same network." />
+                                  <MenuItem Header="Directed only" Command="{Binding WakeDirectedCommand}"
+                                            ToolTip.Tip="To the broadcast address of the device's own network, for example 192.168.1.255. Can cross a router that allows directed broadcasts." />
+                                </MenuItem>
+                                <MenuItem Header="{Binding SshHeader}" Command="{Binding SshCommand}" IsEnabled="{Binding CanSsh}"
+                                          ToolTip.Tip="Opens a terminal on this PC and runs ssh to the device (Windows Terminal, or cmd). Set the SSH username / port in Settings.">
+                                  <MenuItem.Icon>
+                                    <c:LineIcon Data="{StaticResource IconTerminal}" Width="13" Height="13" />
+                                  </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="{Binding OpenBrowserHeader}" Command="{Binding OpenBrowserCommand}" IsEnabled="{Binding CanOpenBrowser}"
+                                          ToolTip.Tip="Open the device's web page in your default browser (best-guess URL: https on 443, else http, else a detected web port).">
+                                  <MenuItem.Icon>
+                                    <c:LineIcon Data="{StaticResource IconExternal}" Width="13" Height="13" />
+                                  </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Open web UI" IsVisible="{Binding HasWeb}" ItemsSource="{Binding WebTargets}">
+                                  <MenuItem.Icon>
+                                    <c:LineIcon Data="{StaticResource IconExternal}" Width="13" Height="13" />
+                                  </MenuItem.Icon>
+                                  <MenuItem.ItemContainerTheme>
+                                    <ControlTheme TargetType="MenuItem" x:DataType="vm:WebLink" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                      <Setter Property="Header" Value="{Binding Label}" />
+                                      <Setter Property="Command" Value="{Binding OpenCommand}" />
+                                    </ControlTheme>
+                                  </MenuItem.ItemContainerTheme>
+                                </MenuItem>
+                                <Separator />
+                                <MenuItem Header="Copy all details" Command="{Binding CopyAllCommand}" />
+                              </ContextMenu>
+                            </Grid.ContextMenu>
+                            <StackPanel Orientation="Horizontal" Spacing="1" Margin="-6,0,0,0" VerticalAlignment="Center">
+                              <Button Classes="star" Padding="2" Classes.on="{Binding IsFavorite}" Command="{Binding ToggleFavoriteCommand}" ToolTip.Tip="{Binding FavoriteTip}">
+                                <c:LineIcon Width="14" Height="14" />
+                              </Button>
+                              <Ellipse Width="8" Height="8" Fill="{Binding TypeBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="{Binding Host.Ip}" Classes="mono" FontSize="12.5" VerticalAlignment="Center" />
+                            <DockPanel Grid.Column="2" Classes="name" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,8,0">
+                              <Border DockPanel.Dock="Right" Classes="chip" Padding="5,0" Margin="6,0,0,0" IsVisible="{Binding Host.IsVpnPeer}" ToolTip.Tip="{Binding Host.VpnDetail}">
+                                <TextBlock Text="VPN" FontSize="10" Foreground="{DynamicResource ChartPurple}" />
+                              </Border>
+                              <TextBlock Text="{Binding Host.Name}" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding Host.TypeText}" Classes="muted small typeline" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="3" Text="{Binding Host.TypeText}" Classes="muted type" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="4" Classes="vendor" VerticalAlignment="Center" Margin="0,0,10,0">
+                              <TextBlock Text="{Binding Host.VendorModel}" FontSize="12.5" TextTrimming="CharacterEllipsis" IsVisible="{Binding Host.VendorModel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                              <TextBlock Text="{Binding Host.Os}" Classes="muted small" TextTrimming="CharacterEllipsis" IsVisible="{Binding Host.Os, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                            <DockPanel Grid.Column="5" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding HasFirmware}">
+                              <TextBlock DockPanel.Dock="Left" Text="⚠" FontSize="12" Margin="0,0,5,0" Foreground="{Binding FirmwareBrush}" IsVisible="{Binding IsVulnerable}" />
+                              <StackPanel>
+                                <TextBlock Text="{Binding Firmware.Version, FallbackValue=''}" FontSize="12.5" TextTrimming="CharacterEllipsis" Foreground="{Binding FirmwareBrush}" />
+                                <TextBlock Text="{Binding Firmware.Os, FallbackValue=''}" Classes="muted small" TextTrimming="CharacterEllipsis" IsVisible="{Binding Firmware.Os, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+                              </StackPanel>
+                            </DockPanel>
+                            <TextBlock Grid.Column="6" Text="{Binding UptimeText}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12.5" Foreground="{Binding UptimeBrush}"
+                                       Background="Transparent" ToolTip.Tip="{Binding UptimeTip}" />
+                            <TextBlock Grid.Column="7" Text="{Binding PortCount}" Classes="ports" VerticalAlignment="Center" Foreground="{DynamicResource ChartPurple}" />
+                            <TextBlock Grid.Column="8" Text="{Binding Host.ScoreText}" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{Binding ScoreBrush}" />
+                            <StackPanel Grid.Column="9" Orientation="Horizontal" Spacing="0" HorizontalAlignment="Right" VerticalAlignment="Center">
+                              <Button Classes="link" Padding="6,3" Command="{Binding PingRowCommand}" ToolTip.Tip="Ping this device">
+                                <c:LineIcon Data="{StaticResource IconPing}" Width="14" Height="14" />
+                              </Button>
+                              <Button Classes="link" Padding="6,3" Command="{Binding SshCommand}" IsEnabled="{Binding CanSsh}" ToolTip.Tip="{Binding SshHeader}">
+                                <c:LineIcon Data="{StaticResource IconTerminal}" Width="14" Height="14" />
+                              </Button>
+                            </StackPanel>
+                          </Grid>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </c:TilePanel>
+
+      <c:TilePanel Grid.Column="1" Title="Details">
+        <c:TilePanel.HeaderRight>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="ghost" Padding="10,5" Command="{Binding PingCommand}" IsVisible="{Binding !PingRunning}"
+                  ToolTip.Tip="Send 10 ICMP echoes to this device and show latency / packet loss. No admin needed.">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LineIcon Data="{StaticResource IconPing}" Width="14" Height="14" />
+              <TextBlock Text="Ping" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ghost" Padding="10,5" Command="{Binding StopPingCommand}" IsVisible="{Binding PingRunning}" Content="Stop ping" />
+          <Button Classes="ghost" Padding="10,5" Command="{Binding SshCommand}" IsEnabled="{Binding CanSshSelected}"
+                  ToolTip.Tip="Open a terminal on this PC and ssh to the device. Set the SSH user / port in Settings.">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LineIcon Data="{StaticResource IconTerminal}" Width="14" Height="14" />
+              <TextBlock Text="SSH" />
+            </StackPanel>
+          </Button>
+          <Button Classes="accent" Padding="10,5" Command="{Binding AuditCommand}" IsVisible="{Binding !AuditRunning}"
+                  ToolTip.Tip="Run a security audit of just this device (ports, services, TLS, default logins, SMB/RDP…). Results are saved per site under device-audits.">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LineIcon Data="{StaticResource IconSecurity}" Width="14" Height="14" Foreground="{DynamicResource OnAccent}" />
+              <TextBlock Text="Audit security" />
+            </StackPanel>
+          </Button>
+          </StackPanel>
+        </c:TilePanel.HeaderRight>
+        <ScrollViewer>
+         <StackPanel Spacing="10" Margin="0,0,6,0">
+          <StackPanel Spacing="10" DataContext="{Binding Selected}" x:DataType="vm:HostRow">
+            <StackPanel>
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="star" Classes.on="{Binding IsFavorite}" VerticalAlignment="Top"
+                        Command="{Binding ToggleFavoriteCommand}" ToolTip.Tip="{Binding FavoriteTip}">
+                  <c:LineIcon Width="18" Height="18" />
+                </Button>
+                <SelectableTextBlock Text="{Binding Host.DisplayName}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+              </DockPanel>
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <SelectableTextBlock Classes="mono muted" FontSize="12.5" Text="{Binding Host.Ip}" VerticalAlignment="Center" />
+                <Button Classes="link" Padding="4,0" Command="{Binding CopyIpCommand}" ToolTip.Tip="Copy IP"><c:LineIcon Data="{StaticResource IconCopy}" Width="12" Height="12" /></Button>
+                <SelectableTextBlock Classes="mono muted" FontSize="12.5" Text="{Binding Host.Mac}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                <Button Classes="link" Padding="4,0" Command="{Binding CopyMacCommand}" ToolTip.Tip="Copy MAC" IsVisible="{Binding Host.Mac, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><c:LineIcon Data="{StaticResource IconCopy}" Width="12" Height="12" /></Button>
+                <Button Classes="link" Padding="8,0,0,0" Content="Copy all" FontSize="11.5" Command="{Binding CopyAllCommand}" />
+              </StackPanel>
+            </StackPanel>
+            <WrapPanel>
+              <Border Classes="chip" Margin="0,0,6,6"><TextBlock Text="{Binding Host.TypeText}" FontSize="12" Foreground="{Binding TypeBrush}" /></Border>
+              <Button Classes="link" Content="Not right? Set the type" FontSize="11.5" Padding="0,0,8,6" IsVisible="{Binding CanSetType}">
+                <Button.Flyout>
+                  <MenuFlyout ItemsSource="{Binding TypeChoices}">
+                    <MenuFlyout.ItemContainerTheme>
+                      <ControlTheme TargetType="MenuItem" x:DataType="vm:TypeChoice" BasedOn="{StaticResource {x:Type MenuItem}}">
+                        <Setter Property="Header" Value="{Binding Label}" />
+                        <Setter Property="Icon" Value="{Binding Mark}" />
+                        <Setter Property="Command" Value="{Binding PickCommand}" />
+                      </ControlTheme>
+                    </MenuFlyout.ItemContainerTheme>
+                  </MenuFlyout>
+                </Button.Flyout>
+              </Button>
+              <Border Classes="chip" Margin="0,0,6,6" IsVisible="{Binding Host.VirtualChip, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><TextBlock Text="{Binding Host.VirtualChip}" FontSize="12" /></Border>
+              <Border Classes="chip" Margin="0,0,6,6" IsVisible="{Binding Host.Subnet, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><TextBlock Text="{Binding Host.Subnet}" FontSize="12" /></Border>
+            </WrapPanel>
+          </StackPanel>
+
+          <!-- uptime -->
+          <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10" DataContext="{Binding Selected}" x:DataType="vm:HostRow">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Uptime" Classes="h2" />
+              <TextBlock Text="{Binding UptimeMissing}" Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding !HasUptime}" />
+              <StackPanel Spacing="8" IsVisible="{Binding HasUptime}">
+                <ItemsControl ItemsSource="{Binding Uptime.Windows, FallbackValue={x:Null}}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="m:UptimeWindow">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Title}" Classes="muted small" />
+                        <TextBlock Text="{Binding Text}" FontSize="19" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Coverage}" Classes="muted small" ToolTip.Tip="How much of the period the scans can tell. Each scan counts for up to 12 hours around it." />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <c:UptimeBars Info="{Binding Uptime}" Days="{Binding UptimeDays}" Height="52" />
+                <TextBlock Text="{Binding Uptime.StatusText, FallbackValue=''}" FontSize="12.5" TextWrapping="Wrap" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <WrapPanel>
+          <Button Classes="ghost" Padding="10,5" Margin="0,0,8,0" DataContext="{Binding Selected}" x:DataType="vm:HostRow"
+                  Command="{Binding WakeCommand}" IsEnabled="{Binding CanWake}" ToolTip.Tip="{Binding WakeTip}" ToolTip.ShowOnDisabled="True" ToolTip.Placement="Top">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LineIcon Data="{StaticResource IconPower}" Width="14" Height="14" />
+              <TextBlock Text="Wake" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ghost" Padding="10,5" Command="{Binding BackupConfigCommand}" IsVisible="{Binding CanBackupConfig}"
+                  ToolTip.Tip="Log in with the saved login, save the whole config into the site folder and show what changed since the last time">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LineIcon Data="{StaticResource IconSave}" Width="14" Height="14" />
+              <TextBlock Text="Back up config" />
+            </StackPanel>
+          </Button>
+          </WrapPanel>
+
+          <!-- Wake-on-LAN -->
+          <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10" IsVisible="{Binding HasWake}">
+            <StackPanel Spacing="7">
+              <TextBlock Text="Wake-on-LAN" Classes="h2" />
+              <TextBlock Text="{Binding WakeSummary}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="12.5" Foreground="{Binding WakeBrush}" />
+              <TextBlock Text="{Binding WakeNote}" Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding WakeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+          </Border>
+
+          <!-- ping -->
+          <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10" IsVisible="{Binding HasPing}">
+            <StackPanel Spacing="7">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="link" Content="Stop" FontSize="12" Command="{Binding StopPingCommand}" IsVisible="{Binding PingRunning}" />
+                <TextBlock Text="Ping" Classes="h2" />
+              </DockPanel>
+              <TextBlock Text="{Binding PingSummary}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="12.5" Foreground="{Binding PingBrush}" />
+              <ItemsControl ItemsSource="{Binding PingHops}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PingHopVm">
+                    <Grid ColumnDefinitions="36,120,*" Margin="0,1">
+                      <TextBlock Text="{Binding Seq}" Classes="mono muted small" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="12" Foreground="{Binding Brush}" VerticalAlignment="Center" />
+                      <ProgressBar Grid.Column="2" Minimum="0" Maximum="1" Value="{Binding Bar}" Height="6" VerticalAlignment="Center" Foreground="{Binding Brush}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- per-device audit -->
+          <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10" BorderBrush="{DynamicResource ChartPurple}" BorderThickness="1"
+                  IsVisible="{Binding ConfirmVpn}">
+            <StackPanel Spacing="8">
+              <TextBlock TextWrapping="Wrap" FontSize="12.5" Text="This device is a VPN peer (not on your LAN). The audit will probe it through the VPN tunnel. Only do this for machines you manage." />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="accent" Content="Audit over VPN" Command="{Binding AuditCommand}" />
+                <Button Classes="ghost" Content="Cancel" Command="{Binding CancelVpnAuditCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10" IsVisible="{Binding AuditRunning}">
+            <StackPanel Spacing="6">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="link" Content="Stop" FontSize="12" Command="{Binding StopAuditCommand}" />
+                <TextBlock Text="Auditing this device…" FontWeight="SemiBold" />
+              </DockPanel>
+              <local:ScanProgress DataContext="{Binding AuditProgress}" />
+              <TextBlock Text="{Binding AuditStatus}" Classes="muted small" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <TextBlock Text="{Binding AuditStatus}" Classes="muted small" TextWrapping="Wrap"
+                     IsVisible="{Binding !HasAudit}" />
+          <StackPanel Spacing="8" IsVisible="{Binding HasAudit}">
+            <Grid ColumnDefinitions="Auto,*">
+              <c:ScoreGauge Value="{Binding AuditScore}" Grade="{Binding AuditGrade}" Width="72" Height="72" />
+              <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="Device audit" Classes="h2" />
+                <TextBlock Text="{Binding AuditTitle}" FontSize="12.5" />
+                <TextBlock Text="{Binding AuditStatus}" Classes="muted small" TextWrapping="Wrap" />
+                <Button Classes="link" Content="Open full report" FontSize="12" Padding="0,2" Command="{Binding OpenAuditReportCommand}" />
+              </StackPanel>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding AuditFindings}" ItemTemplate="{StaticResource FindingCard}" />
+            <TextBlock Text="No security findings for this device." Classes="muted small" IsVisible="{Binding !AuditFindings.Count}" />
+          </StackPanel>
+
+          <StackPanel Spacing="10" DataContext="{Binding Selected}" x:DataType="vm:HostRow">
+            <StackPanel Spacing="5">
+              <Grid ColumnDefinitions="96,*" IsVisible="{Binding Host.VendorModel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="Vendor" Classes="muted small" Margin="0,2,0,0" />
+                <SelectableTextBlock Grid.Column="1" Text="{Binding Host.VendorModel}" TextWrapping="Wrap" FontSize="12.5" />
+              </Grid>
+              <Grid ColumnDefinitions="96,*" IsVisible="{Binding Host.Os, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="OS" Classes="muted small" Margin="0,2,0,0" />
+                <SelectableTextBlock Grid.Column="1" Text="{Binding Host.Os}" TextWrapping="Wrap" FontSize="12.5" />
+              </Grid>
+              <Grid ColumnDefinitions="96,*" IsVisible="{Binding HasFirmware}">
+                <TextBlock Text="Firmware" Classes="muted small" Margin="0,2,0,0" />
+                <StackPanel Grid.Column="1" Spacing="1">
+                  <SelectableTextBlock Text="{Binding FirmwareText}" TextWrapping="Wrap" FontSize="12.5" Foreground="{Binding FirmwareBrush}" />
+                  <TextBlock Text="{Binding Firmware.SourceText, FallbackValue=''}" Classes="muted small" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Firmware.CheckedText, FallbackValue=''}" Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding IsChecked}" />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="96,*" IsVisible="{Binding Host.SwitchPort, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="Switch port" Classes="muted small" Margin="0,2,0,0" />
+                <SelectableTextBlock Grid.Column="1" Text="{Binding Host.SwitchPort}" TextWrapping="Wrap" FontSize="12.5" />
+              </Grid>
+              <Grid ColumnDefinitions="96,*">
+                <TextBlock Text="Names" Classes="muted small" Margin="0,2,0,0" />
+                <SelectableTextBlock Grid.Column="1" Text="{Binding Host.Hostnames, Converter={x:Static local:DevicesView.JoinList}}" TextWrapping="Wrap" FontSize="12.5" />
+              </Grid>
+              <Grid ColumnDefinitions="96,*">
+                <TextBlock Text="Seen via" Classes="muted small" Margin="0,2,0,0" />
+                <SelectableTextBlock Grid.Column="1" Text="{Binding Host.Sources, Converter={x:Static local:DevicesView.JoinList}}" TextWrapping="Wrap" FontSize="12.5" />
+              </Grid>
+              <Grid ColumnDefinitions="96,*">
+                <TextBlock Text="Identified by" Classes="muted small" Margin="0,2,0,0" />
+                <StackPanel Grid.Column="1">
+                  <SelectableTextBlock Text="{Binding Host.TypeReasons, Converter={x:Static local:DevicesView.JoinList}}" TextWrapping="Wrap" FontSize="12.5" />
+                  <TextBlock Text="This is a guess. If it is wrong, set the type above." Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding Host.TypeGuess}" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+
+            <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10" BorderBrush="{Binding FirmwareBrush}" BorderThickness="1" IsVisible="{Binding IsVulnerable}">
+              <StackPanel Spacing="6">
+                <TextBlock Text="Vulnerable firmware" Classes="h2" />
+                <TextBlock Text="{Binding Firmware.VulnTitle, FallbackValue=''}" FontWeight="SemiBold" FontSize="12.5" Foreground="{Binding FirmwareBrush}" TextWrapping="Wrap" />
+                <SelectableTextBlock Text="{Binding Firmware.UpdateText, FallbackValue=''}" FontSize="12.5" TextWrapping="Wrap" />
+                <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Judged by the version number only. Whether each one can be used depends on which services are on and who can reach them." />
+                <ItemsControl ItemsSource="{Binding Firmware.Vulns, FallbackValue={x:Null}}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="m:FirmwareVuln">
+                      <StackPanel Margin="0,4" Spacing="2">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <Border CornerRadius="4" Padding="6,1" Background="{Binding Severity, Converter={x:Static local:Conv.SeverityBrush}}">
+                            <TextBlock Text="{Binding Severity, Converter={x:Static local:Conv.Upper}}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" />
+                          </Border>
+                          <SelectableTextBlock Text="{Binding Cve}" Classes="mono" FontSize="12" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Title}" FontSize="12.5" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding FixedText}" Classes="muted small" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Text="Open ports" Classes="h2" Margin="0,6,0,0" />
+            <ItemsControl ItemsSource="{Binding Host.Ports}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="m:PortInfo">
+                  <Grid ColumnDefinitions="56,*,Auto" Margin="0,3">
+                    <TextBlock Text="{Binding Port}" Classes="mono" FontWeight="SemiBold" Foreground="{DynamicResource ChartPurple}" />
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="{Binding Service}" FontSize="12.5" />
+                      <TextBlock Text="{Binding Detail}" Classes="muted small" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Classes="link" IsVisible="{Binding IsWeb}" ToolTip.Tip="Open in browser"
+                            Command="{Binding $parent[local:DevicesView].((vm:DevicesViewModel)DataContext).OpenWebCommand}" CommandParameter="{Binding}">
+                      <c:LineIcon Data="{StaticResource IconExternal}" Width="14" Height="14" Foreground="{DynamicResource Accent}" />
+                    </Button>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="Findings from the last network scan" Classes="h2" Margin="0,6,0,0" />
+            <ItemsControl ItemsSource="{Binding Host.Audit}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="m:Finding">
+                  <Border Background="{DynamicResource PanelAlt}" CornerRadius="8" Padding="10" Margin="0,0,0,6">
+                    <StackPanel Spacing="3">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border CornerRadius="4" Padding="6,1" Background="{Binding Severity, Converter={x:Static local:Conv.SeverityBrush}}">
+                          <TextBlock Text="{Binding SeverityUpper}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" />
+                        </Border>
+                        <TextBlock Text="{Binding Category}" Classes="muted small" VerticalAlignment="Center" />
+                      </StackPanel>
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Evidence}" Classes="muted small" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+         </StackPanel>
+        </ScrollViewer>
+      </c:TilePanel>
+    </Grid>
+  </Panel>
+</UserControl>

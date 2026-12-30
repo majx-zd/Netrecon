@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NetRecon.UI.ViewModels"
+             xmlns:v="using:NetRecon.UI.Views"
+             xmlns:c="using:NetRecon.UI.Controls"
+             x:Class="NetRecon.UI.Views.MapView"
+             x:DataType="vm:MapViewModel">
+  <Panel>
+    <v:NoScan IsVisible="{Binding !HasScan}" />
+    <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding HasScan}">
+      <DockPanel Margin="10,6">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+          <Button Content="−" Width="44" Click="ZoomOut" HorizontalContentAlignment="Center" />
+          <Button Content="+" Width="44" Click="ZoomIn" HorizontalContentAlignment="Center" />
+          <Button Content="Fit" Click="Fit" />
+        </StackPanel>
+        <ToggleButton Classes="chip" IsChecked="{Binding ShowLabels}" Content="Labels" VerticalAlignment="Center" />
+      </DockPanel>
+      <Border Grid.Row="1" Background="{StaticResource Panel}" Margin="10,0" CornerRadius="10" ClipToBounds="True">
+        <c:TopologyView x:Name="Topo" Scan="{Binding Scan}" SelectedId="{Binding SelectedId}" ShowLabels="{Binding ShowLabels}" />
+      </Border>
+      <Border Grid.Row="2" Background="{StaticResource Panel}" CornerRadius="10" Margin="10,8" Padding="12,8" IsVisible="{Binding HasSel}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="accent" Content="Device ›" Command="{Binding OpenDeviceCommand}" IsVisible="{Binding SelIsHost}" VerticalAlignment="Center" />
+          <StackPanel>
+            <TextBlock Text="{Binding SelTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding SelSub}" Classes="muted small" TextWrapping="Wrap" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <TextBlock Grid.Row="2" Text="Drag to pan, pinch or +/− to zoom, tap a device." Classes="muted small" Margin="16,8" IsVisible="{Binding !HasSel}" />
+    </Grid>
+  </Panel>
+</UserControl>
